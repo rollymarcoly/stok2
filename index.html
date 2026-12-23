@@ -389,14 +389,27 @@
         let mainDocRef = null;
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'bengkel-stok-app';
-        const firebaseConfigStr = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
+        
+        // Konfigurasi Firebase Project milikmu (stok2mjd)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDcPEF2qHdiD634XAUKNjXRDB9SuRV17D8",
+            authDomain: "stok2mjd.firebaseapp.com",
+            projectId: "stok2mjd",
+            storageBucket: "stok2mjd.firebasestorage.app",
+            messagingSenderId: "576497155545",
+            appId: "1:576497155545:web:f9f3a478f0298467bd2dc8",
+            measurementId: "G-D3GYTWZR1S"
+        };
 
-        if (firebaseConfigStr) {
-            const app = initializeApp(JSON.parse(firebaseConfigStr));
+        try {
+            const app = initializeApp(firebaseConfig);
             auth = getAuth(app);
             db = getFirestore(app);
             isFirebaseReady = true;
+            // Menyimpan di path khusus agar tersinkronisasi
             mainDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'store_data', 'main');
+        } catch (error) {
+            console.error("Firebase init error:", error);
         }
 
         // Palet warna kartu kategori
