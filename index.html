@@ -39,7 +39,13 @@
                     <i class="fa-solid fa-store text-lg"></i>
                 </div>
                 <div class="min-w-0">
-                    <h1 id="headerTitle" class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">Katalog Toko</h1>
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <h1 id="headerTitle" class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">Katalog Toko</h1>
+                        <!-- Tombol Edit Nama Kategori (Hanya tampil di halaman detail kategori) -->
+                        <button id="editActiveCategoryBtn" onclick="openEditCategoryModal()" title="Edit nama kategori" class="hidden w-7 h-7 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-600 items-center justify-center transition-colors shrink-0 cursor-pointer">
+                            <i class="fa-solid fa-pen-to-square text-xs"></i>
+                        </button>
+                    </div>
                     <p id="headerSubtitle" class="text-xs text-slate-500 truncate">Pilih kategori untuk cek harga & stok</p>
                 </div>
             </div>
@@ -182,17 +188,23 @@
 
             <!-- Tabel Spreadsheet (Dipakai untuk SEMUA Kategori) -->
             <div id="boltMatrixContainer" class="space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-blue-800">
-                    <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-table text-blue-600"></i>
-                        <span><strong>Ketik langsung di dalam kotak</strong> seperti spreadsheet/Excel. Data otomatis tersimpan saat kamu mengetik.</span>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-blue-800">
+                    <div class="space-y-1.5">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-table text-blue-600 shrink-0"></i>
+                            <span><strong>Ketik langsung di kotak tabel</strong> lalu klik <strong>Simpan</strong> di kanan atas agar langsung terbaca di perangkat lain.</span>
+                        </div>
+                        <div id="sheetSaveStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/80 border border-blue-200 text-slate-600 text-xs font-semibold">
+                            <i class="fa-solid fa-circle text-[6px] text-slate-400"></i>
+                            <span>Memuat status penyimpanan...</span>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button onclick="addSheetRow()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button onclick="addSheetRow()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
                             <i class="fa-solid fa-plus"></i>
                             <span>Tambah Baris</span>
                         </button>
-                        <button onclick="addSheetCol()" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
+                        <button onclick="addSheetCol()" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
                             <i class="fa-solid fa-plus"></i>
                             <span>Tambah Kolom</span>
                         </button>
@@ -219,17 +231,17 @@
         </span>
         <span>&bull; Katalog Harga & Stok Toko</span>
     </footer>
-
-    <!-- Modal Tambah Kategori -->
+    <!-- Modal Tambah / Edit Kategori -->
     <div id="categoryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                <h2 class="text-lg font-bold text-slate-900">Tambah Kategori Baru</h2>
+                <h2 id="categoryModalTitle" class="text-lg font-bold text-slate-900">Tambah Kategori Baru</h2>
                 <button onclick="closeCategoryModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-200/50 transition-colors cursor-pointer">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
             <form id="categoryForm" class="p-6 space-y-4">
+                <input type="hidden" id="editCategoryId" value="">
                 <div>
                     <label for="newCategoryName" class="block text-sm font-semibold text-slate-700 mb-1.5">Nama Kategori</label>
                     <input 
@@ -244,7 +256,7 @@
                     <button type="button" onclick="closeCategoryModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm cursor-pointer">
+                    <button id="categorySubmitBtn" type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm cursor-pointer">
                         Simpan
                     </button>
                 </div>
@@ -390,7 +402,15 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Kunci penyimpanan LocalStorage (backup offline & cache lokal)
+        const CAT_STORAGE_KEY = 'bengkelku_categories_v3';
+        const PROD_STORAGE_KEY = 'bengkelku_products_v3';
+        const BOLT_MATRIX_KEY = 'bengkelku_bolt_matrix_v1';
+        const SHEETS_STORAGE_KEY = 'bengkelku_sheets_v1';
+        const SHEET_META_KEY = 'bengkelku_sheet_meta_v1';
+
 
         // Kunci penyimpanan LocalStorage (backup offline & cache lokal)
         const CAT_STORAGE_KEY = 'bengkelku_categories_v3';
@@ -462,8 +482,15 @@
         // State Firebase & sinkronisasi
         let db = null;
         let docRef = null;
+        let activeAppId = 'stok2mjd';
         let cloudReady = false;
-        let cloudSaveTimer = null;
+        let firebaseListenersAttached = false;
+        let categorySaveTimers = {}; // Timer debounce terpisah per kategori
+        let sheetMeta = {}; // { [catId]: { updatedAt: number } }
+        let dirtyCategories = new Set(); // Kategori yang ada perubahan belum tersimpan ke cloud
+        let remoteCategorySheetIds = new Set(); // ID kategori yang sudah tersimpan di koleksi terpisah
+        let isSavingCategory = false;
+        let lastSaveSuccessTimer = null;
         let pendingRemoteRender = false;
         let toastTimer = null;
 
@@ -546,6 +573,58 @@
             badge.innerHTML = `<i class="fa-solid fa-circle text-[7px] ${dotColor}"></i><span>${escapeHtml(text)}</span>`;
         }
 
+        function formatTimeHHMM(timestamp) {
+            if (!timestamp) return '';
+            const d = new Date(Number(timestamp));
+            if (Number.isNaN(d.getTime())) return '';
+            return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function updateSheetSaveBadge(overrideMode = null) {
+            if (!activeCategoryId) return;
+
+            const badge = document.getElementById('sheetSaveStatusBadge');
+            const actionBtn = document.getElementById('headerActionBtn');
+            const isDirty = dirtyCategories.has(activeCategoryId);
+            const savedAt = formatTimeHHMM(sheetMeta[activeCategoryId]?.updatedAt);
+
+            if (badge) {
+                if (isSavingCategory) {
+                    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-100 border border-blue-200 text-blue-700 text-xs font-semibold';
+                    badge.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[10px]"></i><span>Menyimpan ke cloud...</span>';
+                } else if (overrideMode === 'saved') {
+                    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-semibold';
+                    badge.innerHTML = `<i class="fa-solid fa-cloud-arrow-up text-[10px]"></i><span>Tersimpan ${savedAt ? 'pukul ' + escapeHtml(savedAt) : ''} &bull; Siap dibaca di perangkat lain</span>`;
+                } else if (isDirty) {
+                    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-xs font-semibold';
+                    badge.innerHTML = '<i class="fa-solid fa-circle text-[6px] text-amber-500"></i><span>Ada perubahan &mdash; klik Simpan</span>';
+                } else if (cloudReady) {
+                    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold';
+                    badge.innerHTML = `<i class="fa-solid fa-circle text-[6px] text-emerald-500"></i><span>${savedAt ? 'Tersimpan di cloud (' + escapeHtml(savedAt) + ')' : 'Tersambung ke cloud &bull; Siap disimpan'}</span>`;
+                } else {
+                    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-300 text-slate-600 text-xs font-semibold';
+                    badge.innerHTML = `<i class="fa-solid fa-circle text-[6px] text-amber-500"></i><span>${savedAt ? 'Tersimpan lokal (' + escapeHtml(savedAt) + ')' : 'Mode lokal (belum terhubung cloud)'}</span>`;
+                }
+            }
+
+            if (actionBtn) {
+                actionBtn.disabled = isSavingCategory;
+                if (isSavingCategory) {
+                    actionBtn.className = 'bg-emerald-500 text-white px-3.5 sm:px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm flex items-center gap-2 cursor-wait shrink-0 opacity-90';
+                    actionBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Menyimpan...</span>';
+                } else if (overrideMode === 'saved') {
+                    actionBtn.className = 'bg-emerald-600 text-white px-3.5 sm:px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm flex items-center gap-2 cursor-pointer shrink-0';
+                    actionBtn.innerHTML = '<i class="fa-solid fa-check"></i><span>Tersimpan</span>';
+                } else if (isDirty) {
+                    actionBtn.className = 'bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 sm:px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-md ring-2 ring-amber-300 ring-offset-1 flex items-center gap-2 cursor-pointer shrink-0';
+                    actionBtn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span>Simpan</span>';
+                } else {
+                    actionBtn.className = 'bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 sm:px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm hover:shadow flex items-center gap-2 cursor-pointer shrink-0';
+                    actionBtn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span>Simpan</span>';
+                }
+            }
+        }
+
         // ============================================================
         // Manajemen Data (LocalStorage + Firebase Cloud Sync)
         // ============================================================
@@ -597,44 +676,152 @@
                 localStorage.setItem(PROD_STORAGE_KEY, JSON.stringify(products));
                 localStorage.setItem(BOLT_MATRIX_KEY, JSON.stringify(boltMatrix));
                 localStorage.setItem(SHEETS_STORAGE_KEY, JSON.stringify(sheets));
+                localStorage.setItem(SHEET_META_KEY, JSON.stringify(sheetMeta));
             } catch (err) {
                 console.warn('Gagal menyimpan ke LocalStorage:', err);
             }
         }
 
-        async function pushToCloud() {
-            if (!cloudReady || !docRef) return;
+        function getCategorySheetDocRef(catId) {
+            return doc(db, 'artifacts', activeAppId, 'public', 'data', 'category_sheets', catId);
+        }
+
+        async function pushToCloud(includeSheets = false) {
+            if (!cloudReady || !docRef) return false;
             try {
                 setSyncStatus('saving', 'Menyimpan ke cloud...');
-                // Serialisasi ke JSON string agar Firestore menerima nested array baris spreadsheet
-                await setDoc(docRef, {
+                const payload = {
                     categories: JSON.stringify(categories),
                     products: JSON.stringify(products),
                     boltMatrix: JSON.stringify(boltMatrix),
-                    sheets: JSON.stringify(sheets),
                     updatedAt: Date.now()
-                }, { merge: true });
+                };
+                // Hanya sertakan sheets di dokumen main saat inisialisasi awal agar tidak menimpa edit kategori lain
+                if (includeSheets) {
+                    payload.sheets = JSON.stringify(sheets);
+                }
+                await setDoc(docRef, payload, { merge: true });
                 setSyncStatus('cloud', 'Tersinkron ke Firebase');
+                return true;
             } catch (err) {
                 console.warn('Gagal sinkronisasi ke Firestore:', err);
                 setSyncStatus('local', 'Tersimpan lokal (offline)');
+                return false;
             }
         }
 
-        function saveData(debounceCloud = false) {
-            saveToLocalStorage();
-            if (!cloudReady || !docRef) return;
+        // Simpan satu kategori ke dokumen Firestore terpisah agar aman dibaca & diedit lintas perangkat
+        async function saveCategorySheetToCloud(catId, showFeedback = false) {
+            if (!catId) return false;
+            const cat = categories.find(c => c.id === catId);
+            const sheet = ensureSheet(catId);
+            const timestamp = Date.now();
 
-            if (debounceCloud) {
-                clearTimeout(cloudSaveTimer);
-                setSyncStatus('saving', 'Menyimpan perubahan...');
-                cloudSaveTimer = setTimeout(() => {
-                    pushToCloud();
-                }, 450);
-            } else {
-                clearTimeout(cloudSaveTimer);
-                pushToCloud();
+            sheetMeta[catId] = { updatedAt: timestamp };
+            saveToLocalStorage();
+
+            if (showFeedback) {
+                isSavingCategory = true;
+                updateSheetSaveBadge();
             }
+
+            // Coba sambungkan ulang Firebase bila user klik Simpan saat koneksi sempat terputus
+            if (!cloudReady || !db) {
+                if (showFeedback) {
+                    await initFirebase();
+                }
+            }
+
+            if (!cloudReady || !db) {
+                if (showFeedback) {
+                    isSavingCategory = false;
+                    updateSheetSaveBadge();
+                    showToast('Tersimpan di perangkat ini saja (Firebase belum terhubung)', true);
+                } else {
+                    setSyncStatus('local', 'Tersimpan lokal (offline)');
+                    updateSheetSaveBadge();
+                }
+                return false;
+            }
+
+            try {
+                setSyncStatus('saving', `Menyimpan ${cat?.name || 'kategori'}...`);
+                const sheetRef = getCategorySheetDocRef(catId);
+                await setDoc(sheetRef, {
+                    categoryId: catId,
+                    categoryName: cat?.name || '',
+                    cols: JSON.stringify(sheet.cols),
+                    rows: JSON.stringify(sheet.rows),
+                    updatedAt: timestamp
+                }, { merge: true });
+
+                remoteCategorySheetIds.add(catId);
+                dirtyCategories.delete(catId);
+                setSyncStatus('cloud', 'Tersinkron ke Firebase');
+
+                if (showFeedback) {
+                    isSavingCategory = false;
+                    updateSheetSaveBadge('saved');
+                    clearTimeout(lastSaveSuccessTimer);
+                    lastSaveSuccessTimer = setTimeout(() => {
+                        updateSheetSaveBadge();
+                    }, 2200);
+                    showToast(`"${cat?.name || 'Kategori'}" tersimpan & siap dibaca di perangkat lain!`);
+                } else if (activeCategoryId === catId) {
+                    updateSheetSaveBadge();
+                }
+                return true;
+            } catch (err) {
+                console.warn('Gagal menyimpan kategori ke Firestore:', err);
+                setSyncStatus('local', 'Tersimpan lokal (gagal sync)');
+                if (showFeedback) {
+                    isSavingCategory = false;
+                    updateSheetSaveBadge();
+                    showToast('Gagal menyimpan ke cloud — cek koneksi atau aturan Firestore', true);
+                } else if (activeCategoryId === catId) {
+                    updateSheetSaveBadge();
+                }
+                return false;
+            }
+        }
+
+        // Aksi tombol Simpan di dalam halaman kategori
+        async function saveCurrentCategory() {
+            if (!activeCategoryId || isSavingCategory) return;
+            const catId = activeCategoryId;
+            if (categorySaveTimers[catId]) {
+                clearTimeout(categorySaveTimers[catId]);
+                delete categorySaveTimers[catId];
+            }
+            await saveCategorySheetToCloud(catId, true);
+        }
+
+        function saveData(debounceCloud = false, targetCatId = null) {
+            saveToLocalStorage();
+
+            if (targetCatId) {
+                dirtyCategories.add(targetCatId);
+                if (activeCategoryId === targetCatId) {
+                    updateSheetSaveBadge();
+                }
+                if (categorySaveTimers[targetCatId]) {
+                    clearTimeout(categorySaveTimers[targetCatId]);
+                }
+                if (debounceCloud) {
+                    setSyncStatus('saving', 'Menyimpan perubahan...');
+                    categorySaveTimers[targetCatId] = setTimeout(() => {
+                        delete categorySaveTimers[targetCatId];
+                        saveCategorySheetToCloud(targetCatId, false);
+                    }, 600);
+                } else {
+                    delete categorySaveTimers[targetCatId];
+                    saveCategorySheetToCloud(targetCatId, false);
+                }
+                return;
+            }
+
+            if (!cloudReady || !docRef) return;
+            pushToCloud(false);
         }
 
         function loadData() {
@@ -643,17 +830,20 @@
                 const storedProds = safeJsonParse(localStorage.getItem(PROD_STORAGE_KEY), null);
                 const storedMatrix = safeJsonParse(localStorage.getItem(BOLT_MATRIX_KEY), null);
                 const storedSheets = safeJsonParse(localStorage.getItem(SHEETS_STORAGE_KEY), null);
+                const storedMeta = safeJsonParse(localStorage.getItem(SHEET_META_KEY), null);
 
                 categories = Array.isArray(storedCats) ? storedCats : [...defaultCategories];
                 products = Array.isArray(storedProds) ? storedProds : [];
                 boltMatrix = (storedMatrix && typeof storedMatrix === 'object') ? storedMatrix : {};
                 sheets = (storedSheets && typeof storedSheets === 'object') ? storedSheets : {};
+                sheetMeta = (storedMeta && typeof storedMeta === 'object') ? storedMeta : {};
             } catch (err) {
                 console.warn('Gagal memuat LocalStorage:', err);
                 categories = [...defaultCategories];
                 products = [];
                 boltMatrix = {};
                 sheets = {};
+                sheetMeta = {};
             }
 
             categories.forEach(cat => ensureSheet(cat.id));
@@ -661,13 +851,14 @@
         }
 
         async function initFirebase() {
+            if (firebaseListenersAttached) return;
             try {
                 const usingSandboxConfig = (typeof __firebase_config !== 'undefined' && Boolean(__firebase_config));
                 const activeConfig = usingSandboxConfig
                     ? (typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config)
                     : myFirebaseConfig;
 
-                const appId = (typeof __app_id !== 'undefined' && __app_id)
+                activeAppId = (typeof __app_id !== 'undefined' && __app_id)
                     ? __app_id
                     : 'stok2mjd';
 
@@ -691,18 +882,19 @@
                     }
                 }
 
-                docRef = doc(db, 'artifacts', appId, 'public', 'data', 'store', 'main');
+                docRef = doc(db, 'artifacts', activeAppId, 'public', 'data', 'store', 'main');
+                const sheetsColRef = collection(db, 'artifacts', activeAppId, 'public', 'data', 'category_sheets');
                 cloudReady = true;
+                firebaseListenersAttached = true;
 
-                // Listener real-time lintas perangkat
+                // Listener real-time daftar kategori & metadata utama
                 onSnapshot(docRef, (snapshot) => {
                     if (snapshot.metadata.hasPendingWrites) {
                         return;
                     }
 
                     if (!snapshot.exists()) {
-                        // Inisialisasi dokumen cloud dari data lokal pertama kali
-                        pushToCloud();
+                        pushToCloud(true);
                         return;
                     }
 
@@ -715,33 +907,102 @@
                     if (Array.isArray(remoteCats)) categories = remoteCats;
                     if (Array.isArray(remoteProds)) products = remoteProds;
                     if (remoteMatrix && typeof remoteMatrix === 'object') boltMatrix = remoteMatrix;
-                    if (remoteSheets && typeof remoteSheets === 'object') sheets = remoteSheets;
+
+                    // Fallback: baca sheet lama dari dokumen main hanya jika kategori belum ada di koleksi category_sheets
+                    if (remoteSheets && typeof remoteSheets === 'object') {
+                        Object.keys(remoteSheets).forEach((catId) => {
+                            if (!remoteCategorySheetIds.has(catId) && !dirtyCategories.has(catId)) {
+                                sheets[catId] = remoteSheets[catId];
+                            }
+                        });
+                    }
 
                     categories.forEach(cat => ensureSheet(cat.id));
                     saveToLocalStorage();
                     setSyncStatus('cloud', 'Tersinkron ke Firebase');
 
-                    // Jangan ganggu fokus mengetik jika user sedang aktif mengedit kotak spreadsheet
-                    const activeEl = document.activeElement;
-                    const tableEl = document.getElementById('boltMatrixTable');
-                    const isTypingInSheet = activeEl && tableEl && tableEl.contains(activeEl);
+                    if (activeCategoryId === null) {
+                        renderCategories();
+                    } else {
+                        // Perbarui judul/placeholder jika nama kategori diubah dari perangkat lain
+                        const activeCat = categories.find(c => c.id === activeCategoryId);
+                        if (activeCat) {
+                            document.getElementById('headerTitle').textContent = activeCat.name;
+                            document.getElementById('searchLabel').textContent = `Cari di Tabel ${activeCat.name}`;
+                            document.getElementById('searchInput').placeholder = `Ketik nama barang, ukuran, atau harga di ${activeCat.name}...`;
+                            updateSheetSaveBadge();
+                        } else {
+                            goHome();
+                        }
+                    }
+                }, (error) => {
+                    console.warn('Firestore snapshot error (main), beralih ke LocalStorage:', error);
+                    cloudReady = false;
+                    firebaseListenersAttached = false;
+                    setSyncStatus('local', 'Mode Lokal (LocalStorage)');
+                    if (activeCategoryId) updateSheetSaveBadge();
+                });
+
+                // Listener real-time per kategori (aman untuk edit bersamaan antar perangkat)
+                onSnapshot(sheetsColRef, (snapshot) => {
+                    let changedActive = false;
+                    let changedAny = false;
+
+                    snapshot.docChanges().forEach((change) => {
+                        if (change.doc.metadata.hasPendingWrites) return;
+                        const catId = change.doc.id;
+                        if (change.type === 'removed') {
+                            remoteCategorySheetIds.delete(catId);
+                            return;
+                        }
+
+                        const data = change.doc.data();
+                        const remoteCols = safeJsonParse(data.cols, null);
+                        const remoteRows = safeJsonParse(data.rows, null);
+                        if (!Array.isArray(remoteCols) || !Array.isArray(remoteRows)) return;
+
+                        remoteCategorySheetIds.add(catId);
+                        // Jangan timpa input yang sedang diedit & belum selesai disimpan
+                        if (dirtyCategories.has(catId)) return;
+
+                        sheets[catId] = { cols: remoteCols, rows: remoteRows };
+                        ensureSheet(catId);
+                        if (data.updatedAt) {
+                            sheetMeta[catId] = { updatedAt: data.updatedAt };
+                        }
+                        changedAny = true;
+                        if (activeCategoryId === catId) {
+                            changedActive = true;
+                        }
+                    });
+
+                    if (!changedAny) return;
+
+                    saveToLocalStorage();
+                    setSyncStatus('cloud', 'Tersinkron ke Firebase');
 
                     if (activeCategoryId === null) {
                         renderCategories();
-                    } else if (isTypingInSheet) {
-                        pendingRemoteRender = true;
-                    } else {
-                        renderBoltMatrix();
+                    } else if (changedActive) {
+                        const activeEl = document.activeElement;
+                        const tableEl = document.getElementById('boltMatrixTable');
+                        const isTypingInSheet = activeEl && tableEl && tableEl.contains(activeEl);
+                        if (isTypingInSheet) {
+                            pendingRemoteRender = true;
+                        } else {
+                            renderBoltMatrix();
+                        }
+                        updateSheetSaveBadge();
                     }
                 }, (error) => {
-                    console.warn('Firestore snapshot error, beralih ke LocalStorage:', error);
-                    cloudReady = false;
-                    setSyncStatus('local', 'Mode Lokal (LocalStorage)');
+                    console.warn('Firestore snapshot error (category_sheets):', error);
                 });
             } catch (err) {
                 console.warn('Inisialisasi Firebase gagal, memakai LocalStorage:', err);
                 cloudReady = false;
+                firebaseListenersAttached = false;
                 setSyncStatus('local', 'Mode Lokal (LocalStorage)');
+                if (activeCategoryId) updateSheetSaveBadge();
             }
         }
 
@@ -750,9 +1011,20 @@
         // ============================================================
 
         function goHome() {
+            // Pastikan perubahan yang belum sempat ter-debounce langsung didorong ke cloud saat kembali ke beranda
+            if (activeCategoryId && (categorySaveTimers[activeCategoryId] || dirtyCategories.has(activeCategoryId))) {
+                const leavingCatId = activeCategoryId;
+                if (categorySaveTimers[leavingCatId]) {
+                    clearTimeout(categorySaveTimers[leavingCatId]);
+                    delete categorySaveTimers[leavingCatId];
+                }
+                saveCategorySheetToCloud(leavingCatId, false);
+            }
+
             activeCategoryId = null;
             searchQuery = '';
             pendingRemoteRender = false;
+            clearTimeout(lastSaveSuccessTimer);
 
             document.getElementById('categoryView').classList.add('hidden');
             document.getElementById('homeView').classList.remove('hidden');
@@ -760,6 +1032,10 @@
             const backBtn = document.getElementById('backBtn');
             backBtn.classList.add('hidden');
             backBtn.classList.remove('flex');
+
+            const editCatBtn = document.getElementById('editActiveCategoryBtn');
+            editCatBtn.classList.add('hidden');
+            editCatBtn.classList.remove('flex');
 
             const headerIcon = document.getElementById('headerIcon');
             headerIcon.className = 'bg-blue-600 text-white p-2.5 rounded-xl shadow-sm shrink-0 flex items-center justify-center w-10 h-10';
@@ -769,6 +1045,8 @@
             document.getElementById('headerSubtitle').textContent = 'Pilih kategori untuk cek harga & stok';
 
             const actionBtn = document.getElementById('headerActionBtn');
+            actionBtn.disabled = false;
+            actionBtn.className = 'bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm hover:shadow flex items-center gap-2 cursor-pointer shrink-0';
             actionBtn.onclick = openCategoryModal;
             actionBtn.innerHTML = '<i class="fa-solid fa-folder-plus"></i><span>Tambah Kategori</span>';
 
@@ -792,17 +1070,20 @@
             backBtn.classList.remove('hidden');
             backBtn.classList.add('flex');
 
+            const editCatBtn = document.getElementById('editActiveCategoryBtn');
+            editCatBtn.classList.remove('hidden');
+            editCatBtn.classList.add('flex');
+
             const style = colorStyles[cat.color] || colorStyles.blue;
             const headerIcon = document.getElementById('headerIcon');
             headerIcon.className = `${style.bg} text-white p-2.5 rounded-xl shadow-sm shrink-0 flex items-center justify-center w-10 h-10`;
             headerIcon.innerHTML = `<i class="fa-solid ${escapeHtml(cat.icon || 'fa-box')} text-lg"></i>`;
 
             document.getElementById('headerTitle').textContent = cat.name;
-            document.getElementById('headerSubtitle').textContent = 'Tabel spreadsheet — ketik langsung & otomatis tersimpan';
+            document.getElementById('headerSubtitle').textContent = 'Tekan Simpan agar terbaca di perangkat lain';
 
             const actionBtn = document.getElementById('headerActionBtn');
-            actionBtn.onclick = addSheetRow;
-            actionBtn.innerHTML = '<i class="fa-solid fa-plus"></i><span>Tambah Baris</span>';
+            actionBtn.onclick = saveCurrentCategory;
 
             document.getElementById('searchLabel').textContent = `Cari di Tabel ${cat.name}`;
             document.getElementById('searchInput').placeholder = `Ketik nama barang, ukuran, atau harga di ${cat.name}...`;
@@ -811,6 +1092,7 @@
             document.getElementById('boltMatrixContainer').classList.remove('hidden');
 
             renderBoltMatrix();
+            updateSheetSaveBadge();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -888,7 +1170,28 @@
                             <p class="text-xs sm:text-sm font-medium ${itemCount === 0 ? 'text-slate-400' : style.text}">
                                 ${itemCount === 0 ? 'Spreadsheet kosong (siap diisi)' : `${itemCount} sel terisi`}
                             </p>
+                            ${sheetMeta[cat.id]?.updatedAt ? `<p class="text-[11px] text-slate-400 mt-0.5">Disimpan ${escapeHtml(formatTimeHHMM(sheetMeta[cat.id].updatedAt))}</p>` : ''}
                         </div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button 
+                            onclick="event.stopPropagation(); openEditCategoryModal('${cat.id}')" 
+                            title="Edit nama kategori"
+                            class="w-9 h-9 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                            <i class="fa-solid fa-pen-to-square text-sm"></i>
+                        </button>
+                        <button 
+                            onclick="event.stopPropagation(); confirmDeleteCategory('${cat.id}')" 
+                            title="Hapus kategori"
+                            class="w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                            <i class="fa-solid fa-trash-can text-sm"></i>
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+
                     </div>
                     <button 
                         onclick="event.stopPropagation(); confirmDeleteCategory('${cat.id}')" 
@@ -1154,7 +1457,7 @@
             if (!activeCategoryId) return;
             const sheet = ensureSheet(activeCategoryId);
             sheet.cols[colIdx] = value;
-            saveData(true);
+            saveData(true, activeCategoryId);
         }
 
         function updateSheetCell(rowIdx, colIdx, value) {
@@ -1163,7 +1466,7 @@
             if (!sheet.rows[rowIdx]) return;
             sheet.rows[rowIdx][colIdx] = value;
             updateResultBadge(sheet.rows.length, sheet.rows.length, searchQuery.trim() !== '');
-            saveData(true);
+            saveData(true, activeCategoryId);
         }
 
         function handleSheetBlur() {
@@ -1204,7 +1507,7 @@
             if (!activeCategoryId) return;
             const sheet = ensureSheet(activeCategoryId);
             sheet.rows.push(sheet.cols.map(() => ''));
-            saveData(false);
+            saveData(false, activeCategoryId);
             renderBoltMatrix();
             showToast('Baris baru ditambahkan');
         }
@@ -1215,7 +1518,7 @@
             const newName = columnLabel(sheet.cols.length);
             sheet.cols.push(newName);
             sheet.rows.forEach(row => row.push(''));
-            saveData(false);
+            saveData(false, activeCategoryId);
             renderBoltMatrix();
             showToast(`Kolom "${newName}" ditambahkan`);
         }
@@ -1254,10 +1557,32 @@
 
         function openCategoryModal() {
             const modal = document.getElementById('categoryModal');
+            document.getElementById('categoryModalTitle').textContent = 'Tambah Kategori Baru';
+            document.getElementById('editCategoryId').value = '';
             document.getElementById('newCategoryName').value = '';
+            document.getElementById('categorySubmitBtn').textContent = 'Simpan';
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             setTimeout(() => document.getElementById('newCategoryName').focus(), 50);
+        }
+
+        function openEditCategoryModal(catId = activeCategoryId) {
+            if (!catId) return;
+            const cat = categories.find(c => c.id === catId);
+            if (!cat) return;
+
+            const modal = document.getElementById('categoryModal');
+            document.getElementById('categoryModalTitle').textContent = 'Edit Nama Kategori';
+            document.getElementById('editCategoryId').value = cat.id;
+            document.getElementById('newCategoryName').value = cat.name || '';
+            document.getElementById('categorySubmitBtn').textContent = 'Simpan Perubahan';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                const input = document.getElementById('newCategoryName');
+                input.focus();
+                input.select();
+            }, 50);
         }
 
         function closeCategoryModal() {
@@ -1349,39 +1674,38 @@
                 `Hapus "${item.name}"?`,
                 'Data barang ini akan dihapus dari daftar.',
                 { type: 'item', id: itemId }
-            );
-        }
-
-        function confirmDeleteSheetRow(rowIdx) {
-            if (!activeCategoryId) return;
-            openDeleteModal(
-                `Hapus Baris #${rowIdx + 1}?`,
-                'Semua isi di baris ini akan dihapus permanen.',
-                { type: 'sheetRow', index: rowIdx }
-            );
-        }
-
-        function confirmDeleteSheetCol(colIdx) {
-            if (!activeCategoryId) return;
-            const sheet = ensureSheet(activeCategoryId);
-            const label = sheet.cols[colIdx] || columnLabel(colIdx);
-            openDeleteModal(
-                `Hapus Kolom "${label}"?`,
-                'Semua data pada kolom ini akan ikut terhapus.',
-                { type: 'sheetCol', index: colIdx }
-            );
-        }
-
-        // ============================================================
-        // Event Listeners
-        // ============================================================
-
-        // Submit Form Tambah Kategori
+        // Submit Form Tambah / Edit Kategori
         document.getElementById('categoryForm').addEventListener('submit', function(e) {
             e.preventDefault();
+            const editId = document.getElementById('editCategoryId').value;
             const nameInput = document.getElementById('newCategoryName');
             const name = nameInput.value.trim();
             if (!name) return;
+
+            if (editId) {
+                const target = categories.find(c => c.id === editId);
+                if (!target) {
+                    closeCategoryModal();
+                    return;
+                }
+                target.name = name;
+                saveData(false);
+                // Perbarui juga label categoryName pada dokumen spreadsheet kategori di cloud
+                if (cloudReady && db) {
+                    saveCategorySheetToCloud(editId, false);
+                }
+                closeCategoryModal();
+
+                if (activeCategoryId === editId) {
+                    document.getElementById('headerTitle').textContent = name;
+                    document.getElementById('searchLabel').textContent = `Cari di Tabel ${name}`;
+                    document.getElementById('searchInput').placeholder = `Ketik nama barang, ukuran, atau harga di ${name}...`;
+                } else {
+                    renderCategories();
+                }
+                showToast(`Nama kategori diubah menjadi "${name}"!`);
+                return;
+            }
 
             const newId = 'cat_' + Date.now();
             const color = categoryPalette[categories.length % categoryPalette.length];
@@ -1390,6 +1714,7 @@
             categories.push({ id: newId, name, icon, color });
             sheets[newId] = createEmptySheet();
             saveData(false);
+            saveCategorySheetToCloud(newId, false);
             closeCategoryModal();
             renderCategories();
             showToast(`Kategori "${name}" berhasil ditambahkan!`);
@@ -1455,7 +1780,58 @@
             }
 
             if (deleteAction.type === 'category') {
-                categories = categories.filter(c => c.id !== deleteAction.id);
+                const deletedId = deleteAction.id;
+                categories = categories.filter(c => c.id !== deletedId);
+                delete sheets[deletedId];
+                delete sheetMeta[deletedId];
+                dirtyCategories.delete(deletedId);
+                remoteCategorySheetIds.delete(deletedId);
+                if (categorySaveTimers[deletedId]) {
+                    clearTimeout(categorySaveTimers[deletedId]);
+                    delete categorySaveTimers[deletedId];
+                }
+                products = products.filter(p => p.categoryId !== deletedId);
+                saveData(false);
+                if (cloudReady && db) {
+                    deleteDoc(getCategorySheetDocRef(deletedId)).catch(err => {
+                        console.warn('Gagal menghapus dokumen kategori dari cloud:', err);
+                    });
+                }
+                closeDeleteModal();
+                if (activeCategoryId === deletedId) {
+                    goHome();
+                } else {
+                    renderCategories();
+                }
+                showToast('Kategori berhasil dihapus');
+            } else if (deleteAction.type === 'item') {
+                products = products.filter(p => p.id !== deleteAction.id);
+                saveData(false);
+                closeDeleteModal();
+                showToast('Barang berhasil dihapus');
+            } else if (deleteAction.type === 'sheetRow' && activeCategoryId) {
+                const sheet = ensureSheet(activeCategoryId);
+                if (sheet.rows.length > 1) {
+                    sheet.rows.splice(deleteAction.index, 1);
+                    saveData(false, activeCategoryId);
+                    renderBoltMatrix();
+                    showToast('Baris dihapus');
+                }
+                closeDeleteModal();
+            } else if (deleteAction.type === 'sheetCol' && activeCategoryId) {
+                const sheet = ensureSheet(activeCategoryId);
+                if (sheet.cols.length > 1) {
+                    sheet.cols.splice(deleteAction.index, 1);
+                    sheet.rows.forEach(row => row.splice(deleteAction.index, 1));
+                    saveData(false, activeCategoryId);
+                    renderBoltMatrix();
+                    showToast('Kolom dihapus');
+                }
+                closeDeleteModal();
+            } else {
+                closeDeleteModal();
+            }
+
                 delete sheets[deleteAction.id];
                 products = products.filter(p => p.categoryId !== deleteAction.id);
                 saveData(false);
@@ -1535,7 +1911,11 @@
         window.goHome = goHome;
         window.openCategory = openCategory;
         window.openCategoryModal = openCategoryModal;
+        window.openEditCategoryModal = openEditCategoryModal;
         window.closeCategoryModal = closeCategoryModal;
+        window.saveCurrentCategory = saveCurrentCategory;
+        window.addSheetRow = addSheetRow;
+
         window.addSheetRow = addSheetRow;
         window.addSheetCol = addSheetCol;
         window.updateSheetHeader = updateSheetHeader;
