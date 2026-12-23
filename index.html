@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cek Harga & Stok Toko</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header / Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <!-- Tombol Kembali (Hanya tampil di halaman detail kategori) -->
+                <button id="backBtn" onclick="goHome()" class="hidden items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors cursor-pointer shrink-0">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span class="hidden sm:inline">Kembali</span>
+                </button>
+                <div id="headerIcon" class="bg-blue-600 text-white p-2.5 rounded-xl shadow-sm shrink-0">
+                    <i class="fa-solid fa-store text-lg"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 id="headerTitle" class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">Katalog Toko</h1>
+                    <p id="headerSubtitle" class="text-xs text-slate-500 truncate">Pilih kategori untuk cek harga & stok</p>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Utama (Berubah sesuai halaman) -->
+            <button id="headerActionBtn" onclick="openCategoryModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm hover:shadow flex items-center gap-2 cursor-pointer shrink-0">
+                <i class="fa-solid fa-folder-plus"></i>
+                <span>Tambah Kategori</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 w-full">
+
+        <!-- HALAMAN 1: Daftar Kategori (Halaman Awal) -->
+        <section id="homeView" class="space-y-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">Daftar Kategori Barang</h2>
+                    <p class="text-sm text-slate-500 mt-0.5">Klik salah satu kategori di bawah untuk melihat atau mengisi harga barang.</p>
+                </div>
+                <span id="categoryCount" class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-100 px-3 py-1.5 rounded-full">0 Kategori</span>
+            </div>
+
+            <!-- Grid Kartu Kategori -->
+            <div id="categoryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                <!-- Kartu kategori dirender oleh JavaScript -->
+            </div>
+
+            <!-- Empty State jika semua kategori dihapus -->
+            <div id="emptyCategoryState" class="hidden bg-white rounded-2xl border-2 border-dashed border-slate-200 py-16 px-4 text-center">
+                <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-400">
+                    <i class="fa-solid fa-folder-open text-2xl"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-900">Belum ada kategori</h3>
+                <p class="text-sm text-slate-500 mt-1 mb-4">Buat kategori pertama seperti Baut, Oli, atau lainnya.</p>
+                <button onclick="openCategoryModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer">
+                    + Tambah Kategori
+                </button>
+            </div>
+        </section>
+
+        <!-- HALAMAN 2: Detail Tabel Barang per Kategori -->
+        <section id="categoryView" class="hidden space-y-5">
+            <!-- Bar Pencarian di dalam Kategori -->
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border-2 border-blue-100 shadow-sm space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <label for="searchInput" class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-magnifying-glass text-blue-600"></i>
+                        <span id="searchLabel">Cari Barang</span>
+                    </label>
+                    <span id="resultCount" class="text-xs font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-full">0 barang</span>
+                </div>
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-base"></i>
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        placeholder="Ketik nama barang atau ukuran..." 
+                        class="w-full pl-11 pr-11 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl text-base font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white transition-all"
+                    >
+                    <button 
+                        id="clearSearchBtn" 
+                        onclick="clearSearch()" 
+                        title="Hapus pencarian"
+                        class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 items-center justify-center transition-colors cursor-pointer"
+                    >
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabel Barang (Standar) -->
+            <div id="standardTableContainer" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900 text-white text-xs sm:text-sm font-bold uppercase tracking-wider">
+                                <th class="py-3.5 px-3 sm:px-4 text-center w-12">No</th>
+                                <th class="py-3.5 px-4 sm:px-6">Nama Barang / Ukuran</th>
+                                <th class="py-3.5 px-4 text-center">Stok</th>
+                                <th class="py-3.5 px-4 text-right">Harga Jual</th>
+                                <th class="py-3.5 px-4 sm:px-6 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productTableBody" class="divide-y divide-slate-200 text-sm sm:text-base">
+                            <!-- Baris data dirender oleh JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tabel Matriks (Dipakai untuk SEMUA Kategori) -->
+            <div id="boltMatrixContainer" class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-blue-800">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-table text-blue-600"></i>
+                        <span><strong>Ketik langsung di dalam kotak</strong> seperti spreadsheet/Excel. Data otomatis tersimpan saat kamu pindah kotak.</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="addSheetRow()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Tambah Baris</span>
+                        </button>
+                        <button onclick="addSheetCol()" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Tambah Kolom</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border-2 border-slate-800 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table id="boltMatrixTable" class="w-full text-left border-collapse min-w-[780px]">
+                            <!-- Header & Body Spreadsheet dirender oleh JavaScript -->
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-6 text-center text-xs text-slate-400">
+        Data tersimpan otomatis di browser (LocalStorage) &bull; Katalog Harga & Stok Toko
+    </footer>
+
+    <!-- Modal Tambah Kategori -->
+    <div id="categoryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                <h2 class="text-lg font-bold text-slate-900">Tambah Kategori Baru</h2>
+                <button onclick="closeCategoryModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-200/50 transition-colors cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form id="categoryForm" class="p-6 space-y-4">
+                <div>
+                    <label for="newCategoryName" class="block text-sm font-semibold text-slate-700 mb-1.5">Nama Kategori</label>
+                    <input 
+                        type="text" 
+                        id="newCategoryName" 
+                        required 
+                        placeholder="Contoh: Busi, Kampas Rem, Aki..."
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+                    >
+                </div>
+                <div class="pt-2 flex items-center justify-end gap-3">
+                    <button type="button" onclick="closeCategoryModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm cursor-pointer">
+                        Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Form Tambah / Edit Barang -->
+    <div id="itemModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                <h2 id="itemModalTitle" class="text-lg font-bold text-slate-900">Tambah Barang Baru</h2>
+                <button onclick="closeItemModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-200/50 transition-colors cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="itemForm" class="p-6 space-y-4">
+                <input type="hidden" id="itemId">
+
+                <div>
+                    <label for="itemName" class="block text-sm font-semibold text-slate-700 mb-1.5">Nama Barang / Ukuran</label>
+                    <input 
+                        type="text" 
+                        id="itemName" 
+                        required 
+                        placeholder="Contoh: Baut L M6 x 20mm"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+                    >
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="itemStock" class="block text-sm font-semibold text-slate-700 mb-1.5">Jumlah Stok</label>
+                        <input 
+                            type="number" 
+                            id="itemStock" 
+                            min="0" 
+                            required 
+                            placeholder="0"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+                        >
+                    </div>
+                    <div>
+                        <label for="itemUnit" class="block text-sm font-semibold text-slate-700 mb-1.5">Satuan</label>
+                        <input 
+                            type="text" 
+                            id="itemUnit" 
+                            placeholder="Pcs, Botol, Box..."
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+                        >
+                    </div>
+                </div>
+
+                <div>
+                    <label for="itemPrice" class="block text-sm font-semibold text-slate-700 mb-1.5">Harga Jual (Rp)</label>
+                    <input 
+                        type="number" 
+                        id="itemPrice" 
+                        min="0" 
+                        required 
+                        placeholder="Contoh: 50000"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+                    >
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-3">
+                    <button type="button" onclick="closeItemModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm cursor-pointer">
+                        Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Edit Harga Matriks Baut -->
+    <div id="boltPriceModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Isi / Edit Harga Baut</h2>
+                    <p id="boltModalSubtitle" class="text-xs font-semibold text-blue-600 mt-0.5"></p>
+                </div>
+                <button onclick="closeBoltPriceModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-200/50 transition-colors cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form id="boltPriceForm" class="p-6 space-y-4">
+                <input type="hidden" id="boltCellKey">
+                <div>
+                    <label for="boltPriceInput" class="block text-sm font-semibold text-slate-700 mb-1.5">Harga Jual (Rp)</label>
+                    <input 
+                        type="number" 
+                        id="boltPriceInput" 
+                        min="0" 
+                        placeholder="Kosongkan untuk menghapus harga"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+                    >
+                    <p class="text-xs text-slate-400 mt-1.5">Kosongkan angka lalu klik Simpan jika ukuran ini tidak tersedia / ingin dikosongkan.</p>
+                </div>
+                <div class="pt-2 flex items-center justify-end gap-3">
+                    <button type="button" onclick="closeBoltPriceModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm cursor-pointer">
+                        Simpan Harga
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Hapus (Barang atau Kategori) -->
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-6 text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+                <i class="fa-solid fa-trash-can text-xl"></i>
+            </div>
+            <h3 id="deleteModalTitle" class="text-lg font-bold text-slate-900">Hapus?</h3>
+            <p id="deleteModalDesc" class="text-sm text-slate-500 mt-1"></p>
+            <div class="mt-6 flex items-center justify-center gap-3">
+                <button onclick="closeDeleteModal()" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+                    Batal
+                </button>
+                <button id="confirmDeleteBtn" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors shadow-sm cursor-pointer">
+                    Ya, Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifikasi -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toastMessage">Berhasil!</span>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Kunci penyimpanan LocalStorage baru untuk versi ber-kategori
+        const CAT_STORAGE_KEY = 'bengkelku_categories_v3';
+        const PROD_STORAGE_KEY = 'bengkelku_products_v3';
+        const BOLT_MATRIX_KEY = 'bengkelku_bolt_matrix_v1';
+        const SHEETS_STORAGE_KEY = 'bengkelku_sheets_v1';
+
+        // Struktur Matriks Baut (Hex Bolt Full Thread Metris DIN 933)
+        const BOLT_DIAMETERS = [
+            { code: 'M6', pitch: '1,00' },
+            { code: 'M8', pitch: '1,25' },
+            { code: 'M10', pitch: '1,50' },
+            { code: 'M12', pitch: '1,75' },
+            { code: 'M14', pitch: '2,00' },
+            { code: 'M16', pitch: '2,00' },
+            { code: 'M18', pitch: '2,50' },
+            { code: 'M20', pitch: '2,50' }
+        ];
+        const BOLT_LENGTHS = [
+            '10 mm', '12 mm', '16 mm', '20 mm', '25 mm', '30 mm', '35 mm', '40 mm',
+            '45 mm', '50 mm', '55 mm', '60 mm', '65 mm', '70 mm', '75 mm', '80 mm',
+            '90 mm', '100 mm', '110 mm', '120 mm', '130 mm', '140 mm', '150 mm', '160 mm'
+        ];
+
+        // Kategori awal
+        const defaultCategories = [
+            { id: 'baut', name: 'Baut', icon: 'fa-screwdriver-wrench', color: 'slate' },
+            { id: 'oli', name: 'Oli', icon: 'fa-oil-can', color: 'amber' }
+        ];
+
+        // Data barang awal: KHUSUS BAUT DIKOSONGKAN agar diisi sendiri
+        const defaultProducts = [];
+
+        // State aplikasi
+        let categories = [];
+        let products = [];
+        let boltMatrix = {}; // Key: "M6_10 mm", Value: number (harga)
+        let sheets = {}; // Data spreadsheet kosong per kategori: { [catId]: { cols: [], rows: [[]] } }
+        let activeCategoryId = null; // null = halaman awal (daftar kategori)
+        let searchQuery = '';
+        let deleteAction = null; // { type: 'category' | 'item', id: string }
+
+        // Setup Firebase
+        let db;
+        let auth;
+        let isFirebaseReady = false;
+        let mainDocRef = null;
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'bengkel-stok-app';
+        const firebaseConfigStr = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
+
+        if (firebaseConfigStr) {
+            const app = initializeApp(JSON.parse(firebaseConfigStr));
+            auth = getAuth(app);
+            db = getFirestore(app);
+            isFirebaseReady = true;
+            mainDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'store_data', 'main');
+        }
+
+        // Palet warna kartu kategori
+        const colorStyles = {
+            slate: { bg: 'bg-slate-800', light: 'bg-slate-100', text: 'text-slate-700', hover: 'hover:border-slate-400' },
+            amber: { bg: 'bg-amber-500', light: 'bg-amber-50', text: 'text-amber-700', hover: 'hover:border-amber-400' },
+            blue:  { bg: 'bg-blue-600', light: 'bg-blue-50', text: 'text-blue-700', hover: 'hover:border-blue-400' },
+            emerald: { bg: 'bg-emerald-600', light: 'bg-emerald-50', text: 'text-emerald-700', hover: 'hover:border-emerald-400' },
+            indigo: { bg: 'bg-indigo-600', light: 'bg-indigo-50', text: 'text-indigo-700', hover: 'hover:border-indigo-400' },
+            rose: { bg: 'bg-rose-600', light: 'bg-rose-50', text: 'text-rose-700', hover: 'hover:border-rose-400' }
+        };
+        const availableColors = ['blue', 'emerald', 'indigo', 'rose', 'amber', 'slate'];
+
+        // Muat data dari LocalStorage atau Firebase
+        async function loadData() {
+            const loadLocal = () => {
+                const savedCats = localStorage.getItem(CAT_STORAGE_KEY);
+                if (savedCats) {
+                    try { categories = JSON.parse(savedCats); } catch (e) { categories = [...defaultCategories]; }
+                } else {
+                    categories = [...defaultCategories];
+                }
+
+                const savedProds = localStorage.getItem(PROD_STORAGE_KEY);
+                if (savedProds) {
+                    try { products = JSON.parse(savedProds); } catch (e) { products = [...defaultProducts]; }
+                } else {
+                    products = [...defaultProducts];
+                }
+
+                const savedMatrix = localStorage.getItem(BOLT_MATRIX_KEY);
+                if (savedMatrix) {
+                    try { boltMatrix = JSON.parse(savedMatrix); } catch (e) { boltMatrix = {}; }
+                } else {
+                    boltMatrix = {};
+                }
+
+                const savedSheets = localStorage.getItem(SHEETS_STORAGE_KEY);
+                if (savedSheets) {
+                    try { sheets = JSON.parse(savedSheets); } catch (e) { sheets = {}; }
+                } else {
+                    sheets = {};
+                }
+
+                if (!savedCats || !savedSheets) {
+                    saveData();
+                }
+
+                refreshUI();
+            };
+
+            if (isFirebaseReady) {
+                try {
+                    // Autentikasi terlebih dahulu sebelum baca/tulis data (Wajib Firebase)
+                    if (typeof __initial_auth_token !== 'undefined') {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    
+                    // Dengarkan perubahan data secara real-time dari perangkat lain
+                    onSnapshot(mainDocRef, (docSnap) => {
+                        if (docSnap.exists()) {
+                            const data = docSnap.data();
+                            categories = data.categories ? JSON.parse(data.categories) : [];
+                            sheets = data.sheets ? JSON.parse(data.sheets) : {};
+                            products = data.products ? JSON.parse(data.products) : [];
+                            boltMatrix = data.boltMatrix ? JSON.parse(data.boltMatrix) : {};
+                            
+                            // Tetap simpan backup secara lokal di HP
+                            localStorage.setItem(CAT_STORAGE_KEY, data.categories || '[]');
+                            localStorage.setItem(SHEETS_STORAGE_KEY, data.sheets || '{}');
+                            
+                            refreshUI();
+                        } else {
+                            loadLocal(); 
+                            saveData(); // Kalau dokumen cloud kosong, isi dari lokal
+                        }
+                    }, (error) => {
+                        console.error("Firebase sync error:", error);
+                        loadLocal(); // Fallback mode offline
+                    });
+                    
+                } catch (error) {
+                    console.error("Firebase auth error:", error);
+                    loadLocal();
+                }
+            } else {
+                loadLocal(); // Kalau tidak ada integrasi cloud, pakai offline murni
+            }
+        }
+
+        function refreshUI() {
+            if (activeCategoryId) {
+                renderBoltMatrix();
+            } else {
+                renderCategories();
+                const emptyState = document.getElementById('emptyCategoryState');
+                if(categories.length === 0 && emptyState) emptyState.classList.remove('hidden');
+            }
+        }
+
+        function saveData() {
+            // Backup ke LocalStorage
+            localStorage.setItem(CAT_STORAGE_KEY, JSON.stringify(categories));
+            localStorage.setItem(PROD_STORAGE_KEY, JSON.stringify(products));
+            localStorage.setItem(BOLT_MATRIX_KEY, JSON.stringify(boltMatrix));
+            localStorage.setItem(SHEETS_STORAGE_KEY, JSON.stringify(sheets));
+
+            // Simpan ke Firebase (Cloud) agar langsung tersinkronisasi ke perangkat bapak / pegawai
+            if (isFirebaseReady && auth && auth.currentUser) {
+                setDoc(mainDocRef, {
+                    categories: JSON.stringify(categories),
+                    sheets: JSON.stringify(sheets),
+                    products: JSON.stringify(products),
+                    boltMatrix: JSON.stringify(boltMatrix)
+                }).catch(err => console.error("Error saving to Firebase:", err));
+            }
+        }
+
+        // Buat / ambil data spreadsheet kosong untuk kategori tertentu
+        function getOrCreateSheet(catId) {
+            if (!sheets[catId]) {
+                const colCount = 6;
+                const rowCount = 15;
+                sheets[catId] = {
+                    cols: Array.from({ length: colCount }, (_, i) => String.fromCharCode(65 + i)), // A, B, C, D, E, F
+                    rows: Array.from({ length: rowCount }, () => Array(colCount).fill(''))
+                };
+                saveData();
+            }
+            return sheets[catId];
+        }
+
+        // Hitung berapa sel yang sudah terisi di dalam sheet kategori
+        function countFilledCells(catId) {
+            const sheet = sheets[catId];
+            if (!sheet) return 0;
+            let count = 0;
+            sheet.rows.forEach(row => {
+                row.forEach(cell => {
+                    if (cell !== undefined && cell !== null && String(cell).trim() !== '') count++;
+                });
+            });
+            return count;
+        }
+
+        function formatRupiah(number) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(number);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        let toastTimeout;
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = message;
+            document.getElementById('toastIcon').className = isError
+                ? 'fa-solid fa-circle-exclamation text-rose-400'
+                : 'fa-solid fa-circle-check text-emerald-400';
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // Navigasi ke Halaman Awal (Daftar Kategori)
+        function goHome() {
+            activeCategoryId = null;
+            searchQuery = '';
+            document.getElementById('searchInput').value = '';
+
+            document.getElementById('homeView').classList.remove('hidden');
+            document.getElementById('categoryView').classList.add('hidden');
+            document.getElementById('backBtn').classList.add('hidden');
+            document.getElementById('backBtn').classList.remove('flex');
+
+            document.getElementById('headerIcon').classList.remove('hidden');
+            document.getElementById('headerTitle').textContent = 'Katalog Toko';
+            document.getElementById('headerSubtitle').textContent = 'Pilih kategori untuk cek harga & stok';
+
+            const actionBtn = document.getElementById('headerActionBtn');
+            actionBtn.setAttribute('onclick', 'openCategoryModal()');
+            actionBtn.innerHTML = '<i class="fa-solid fa-folder-plus"></i><span>Tambah Kategori</span>';
+
+            renderCategories();
+        }
+
+        // Navigasi ke Halaman Detail Kategori (Semua pakai Tabel Matriks)
+        function openCategory(catId) {
+            const cat = categories.find(c => c.id === catId);
+            if (!cat) return;
+
+            activeCategoryId = catId;
+            searchQuery = '';
+            document.getElementById('searchInput').value = '';
+
+            document.getElementById('homeView').classList.add('hidden');
+            document.getElementById('categoryView').classList.remove('hidden');
+            document.getElementById('backBtn').classList.remove('hidden');
+            document.getElementById('backBtn').classList.add('flex');
+
+            document.getElementById('headerIcon').classList.add('hidden');
+            document.getElementById('headerTitle').textContent = `Kategori ${cat.name}`;
+            document.getElementById('headerSubtitle').textContent = `Tabel Matriks Harga ${cat.name}`;
+            document.getElementById('searchLabel').textContent = `Cari Baris / Ukuran di ${cat.name}`;
+            document.getElementById('searchInput').placeholder = 'Ketik ukuran atau baris, misal: 25 atau 50 mm...';
+
+            const stdContainer = document.getElementById('standardTableContainer');
+            const boltContainer = document.getElementById('boltMatrixContainer');
+            const actionBtn = document.getElementById('headerActionBtn');
+
+            stdContainer.classList.add('hidden');
+            boltContainer.classList.remove('hidden');
+
+            actionBtn.setAttribute('onclick', 'goHome()');
+            actionBtn.innerHTML = '<i class="fa-solid fa-table-cells"></i><span>Semua Kategori</span>';
+
+            renderBoltMatrix();
+        }
+
+        // Render Kartu Kategori di Halaman Awal
+        function renderCategories() {
+            const grid = document.getElementById('categoryGrid');
+            const emptyState = document.getElementById('emptyCategoryState');
+            const countBadge = document.getElementById('categoryCount');
+
+            countBadge.textContent = `${categories.length} Kategori`;
+            grid.innerHTML = '';
+
+            if (categories.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            categories.forEach(cat => {
+                const style = colorStyles[cat.color] || colorStyles.blue;
+                const itemCount = countFilledCells(cat.id);
+
+                const card = document.createElement('div');
+                card.className = `group bg-white rounded-2xl border-2 border-slate-200 ${style.hover} p-5 shadow-sm hover:shadow-md transition-all cursor-pointer relative flex items-center justify-between gap-4`;
+                card.onclick = () => openCategory(cat.id);
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div class="w-14 h-14 rounded-2xl ${style.bg} text-white flex items-center justify-center shrink-0 shadow-sm">
+                            <i class="fa-solid ${escapeHtml(cat.icon || 'fa-box')} text-2xl"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-lg font-extrabold text-slate-900 truncate">${escapeHtml(cat.name)}</h3>
+                            <p class="text-xs sm:text-sm font-medium ${itemCount === 0 ? 'text-slate-400' : style.text}">
+                                ${itemCount === 0 ? 'Spreadsheet kosong (siap diisi)' : `${itemCount} sel terisi`}
+                            </p>
+                        </div>
+                    </div>
+                    <button 
+                        onclick="event.stopPropagation(); confirmDeleteCategory('${cat.id}')" 
+                        title="Hapus kategori"
+                        class="w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                    >
+                        <i class="fa-solid fa-trash-can text-sm"></i>
+                    </button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Helper untuk membuat kunci unik per kategori di boltMatrix
+        function getMatrixKey(diameter, length) {
+            return activeCategoryId === 'baut'
+                ? `${diameter}_${length}`
+                : `${activeCategoryId}__${diameter}_${length}`;
+        }
+
+        // Tambah baris baru di spreadsheet aktif
+        function addSheetRow() {
+            const sheet = getOrCreateSheet(activeCategoryId);
+            sheet.rows.push(Array(sheet.cols.length).fill(''));
+            saveData();
+            renderBoltMatrix();
+            showToast('Baris baru ditambahkan');
+        }
+
+        // Tambah kolom baru di spreadsheet aktif
+        function addSheetCol() {
+            const sheet = getOrCreateSheet(activeCategoryId);
+            const nextLabel = String.fromCharCode(65 + sheet.cols.length);
+            sheet.cols.push(nextLabel);
+            sheet.rows.forEach(row => row.push(''));
+            saveData();
+            renderBoltMatrix();
+            showToast('Kolom baru ditambahkan');
+        }
+
+        // Update nilai header kolom spreadsheet
+        function updateSheetColHeader(colIdx, value) {
+            const sheet = getOrCreateSheet(activeCategoryId);
+            sheet.cols[colIdx] = value;
+            saveData();
+        }
+
+        // Update nilai sel spreadsheet
+        function updateSheetCell(rowIdx, colIdx, value) {
+            const sheet = getOrCreateSheet(activeCategoryId);
+            sheet.rows[rowIdx][colIdx] = value;
+            saveData();
+            const resultCount = document.getElementById('resultCount');
+            resultCount.textContent = `${countFilledCells(activeCategoryId)} sel terisi`;
+        }
+
+        // Render Tabel Spreadsheet Kosong untuk Kategori Aktif
+        function renderBoltMatrix() {
+            const table = document.getElementById('boltMatrixTable');
+            const resultCount = document.getElementById('resultCount');
+            const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+            if (searchQuery.trim() !== '') {
+                clearSearchBtn.classList.remove('hidden');
+                clearSearchBtn.classList.add('flex');
+            } else {
+                clearSearchBtn.classList.add('hidden');
+                clearSearchBtn.classList.remove('flex');
+            }
+
+            const sheet = getOrCreateSheet(activeCategoryId);
+            const q = searchQuery.toLowerCase().trim();
+
+            const indexedRows = sheet.rows.map((cells, originalIndex) => ({ cells, originalIndex }));
+            const filteredRows = q === ''
+                ? indexedRows
+                : indexedRows.filter(({ cells }) =>
+                    cells.some(val => String(val).toLowerCase().includes(q))
+                );
+
+            resultCount.textContent = `${countFilledCells(activeCategoryId)} sel terisi`;
+
+            let html = `
+                <thead>
+                    <tr class="border-b-2 border-slate-800 bg-slate-100">
+                        <th class="bg-slate-800 text-white py-2 px-2 border-r-2 border-slate-800 w-12 text-center sticky left-0 z-10 text-xs font-bold">
+                            #
+                        </th>
+                        ${sheet.cols.map((colTitle, colIdx) => `
+                            <th class="p-0 border-r border-slate-300 last:border-r-0 min-w-[130px]">
+                                <input 
+                                    type="text" 
+                                    value="${escapeHtml(colTitle)}" 
+                                    onchange="updateSheetColHeader(${colIdx}, this.value)"
+                                    placeholder="Kolom ${colIdx + 1}"
+                                    class="w-full bg-slate-100 focus:bg-white text-center font-extrabold text-slate-900 text-xs sm:text-sm py-2.5 px-2 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500"
+                                >
+                            </th>
+                        `).join('')}
+                    </tr>
+                </thead>
+                <tbody>
+            `;
+
+            if (filteredRows.length === 0) {
+                html += `
+                    <tr>
+                        <td colspan="${sheet.cols.length + 1}" class="py-10 text-center text-slate-400 text-sm">
+                            Data "${escapeHtml(searchQuery)}" tidak ditemukan di spreadsheet ini.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                filteredRows.forEach(({ cells, originalIndex }) => {
+                    html += `<tr class="border-b border-slate-300 last:border-b-0">`;
+                    html += `
+                        <td class="bg-slate-100 font-bold text-slate-600 text-center py-2 px-2 border-r-2 border-slate-800 sticky left-0 z-10 text-xs select-none">
+                            ${originalIndex + 1}
+                        </td>
+                    `;
+                    sheet.cols.forEach((_, colIdx) => {
+                        const val = cells[colIdx] !== undefined ? cells[colIdx] : '';
+                        html += `
+                            <td class="p-0 border-r border-slate-300 last:border-r-0 bg-white">
+                                <input 
+                                    type="text" 
+                                    value="${escapeHtml(String(val))}" 
+                                    oninput="updateSheetCell(${originalIndex}, ${colIdx}, this.value)"
+                                    class="w-full py-2.5 px-2.5 text-sm text-slate-900 bg-transparent focus:bg-blue-50/60 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500"
+                                >
+                            </td>
+                        `;
+                    });
+                    html += `</tr>`;
+                });
+            }
+
+            html += `</tbody>`;
+            table.innerHTML = html;
+        }
+
+        // Modal Edit Harga Sel Matriks
+        function openBoltPriceModal(diameter, length) {
+            const key = getMatrixKey(diameter, length);
+            const currentVal = boltMatrix[key];
+            const cat = categories.find(c => c.id === activeCategoryId);
+
+            document.getElementById('boltCellKey').value = key;
+            document.getElementById('boltModalSubtitle').textContent = `${cat ? cat.name : ''} • Ukuran: ${diameter} × ${length}`;
+            document.getElementById('boltPriceInput').value = (currentVal !== undefined && currentVal !== null) ? currentVal : '';
+
+            document.getElementById('boltPriceModal').classList.remove('hidden');
+            document.getElementById('boltPriceModal').classList.add('flex');
+            setTimeout(() => document.getElementById('boltPriceInput').focus(), 50);
+        }
+
+        function closeBoltPriceModal() {
+            document.getElementById('boltPriceModal').classList.add('hidden');
+            document.getElementById('boltPriceModal').classList.remove('flex');
+        }
+
+        document.getElementById('boltPriceForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const key = document.getElementById('boltCellKey').value;
+            const rawVal = document.getElementById('boltPriceInput').value.trim();
+
+            if (rawVal === '') {
+                delete boltMatrix[key];
+                showToast('Harga berhasil dikosongkan');
+            } else {
+                const numVal = parseInt(rawVal, 10);
+                if (isNaN(numVal) || numVal < 0) {
+                    showToast('Masukkan angka harga yang valid', true);
+                    return;
+                }
+                boltMatrix[key] = numVal;
+                showToast('Harga baut berhasil disimpan');
+            }
+
+            saveData();
+            renderBoltMatrix();
+            closeBoltPriceModal();
+        });
+
+        // Render Tabel Barang di Kategori Aktif
+        function renderProducts() {
+            const tbody = document.getElementById('productTableBody');
+            const emptyState = document.getElementById('emptyProductState');
+            const resultCount = document.getElementById('resultCount');
+            const clearSearchBtn = document.getElementById('clearSearchBtn');
+            const emptyTitle = document.getElementById('emptyProductTitle');
+            const emptySubtitle = document.getElementById('emptyProductSubtitle');
+            const emptyAddBtn = document.getElementById('emptyAddItemBtn');
+
+            if (searchQuery.trim() !== '') {
+                clearSearchBtn.classList.remove('hidden');
+                clearSearchBtn.classList.add('flex');
+            } else {
+                clearSearchBtn.classList.add('hidden');
+                clearSearchBtn.classList.remove('flex');
+            }
+
+            const inCategory = products.filter(p => p.categoryId === activeCategoryId);
+            const filtered = inCategory.filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase()));
+
+            resultCount.textContent = `${filtered.length} barang`;
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                if (searchQuery.trim() !== '') {
+                    emptyTitle.textContent = 'Barang tidak ditemukan';
+                    emptySubtitle.textContent = `Tidak ada barang yang cocok dengan kata kunci "${searchQuery}".`;
+                    emptyAddBtn.classList.add('hidden');
+                } else {
+                    emptyTitle.textContent = 'Tabel masih kosong';
+                    emptySubtitle.textContent = 'Belum ada data barang di kategori ini. Klik tombol di bawah untuk mulai mengisi.';
+                    emptyAddBtn.classList.remove('hidden');
+                }
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            filtered.forEach((item, index) => {
+                const stockColor = item.stock <= 5 ? 'text-rose-700 font-bold' : 'text-slate-900 font-bold';
+                const unitLabel = item.unit ? `<span class="text-xs font-medium text-slate-500 ml-1">${escapeHtml(item.unit)}</span>` : '';
+
+                const tr = document.createElement('tr');
+                tr.className = 'even:bg-slate-50 hover:bg-blue-50/60 transition-colors';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-3 sm:px-4 text-center font-semibold text-slate-500 tabular-nums">${index + 1}</td>
+                    <td class="py-3.5 px-4 sm:px-6 font-bold text-slate-900">
+                        ${escapeHtml(item.name)}
+                        ${item.stock <= 5 ? '<span class="ml-2 inline-block px-2 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-700 rounded-md">Stok Menipis</span>' : ''}
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <div class="flex items-center justify-center gap-2">
+                            <button onclick="adjustStock('${item.id}', -1)" title="Kurangi stok" class="w-7 h-7 rounded-lg bg-slate-200/70 hover:bg-rose-100 hover:text-rose-700 text-slate-700 flex items-center justify-center transition-colors cursor-pointer">
+                                <i class="fa-solid fa-minus text-xs"></i>
+                            </button>
+                            <span class="min-w-[3.5rem] text-center tabular-nums ${stockColor}">${item.stock}${unitLabel}</span>
+                            <button onclick="adjustStock('${item.id}', 1)" title="Tambah stok" class="w-7 h-7 rounded-lg bg-slate-200/70 hover:bg-emerald-100 hover:text-emerald-700 text-slate-700 flex items-center justify-center transition-colors cursor-pointer">
+                                <i class="fa-solid fa-plus text-xs"></i>
+                            </button>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4 text-right font-extrabold text-blue-700 text-base sm:text-lg tabular-nums whitespace-nowrap">
+                        ${formatRupiah(item.price)}
+                    </td>
+                    <td class="py-3.5 px-4 sm:px-6">
+                        <div class="flex items-center justify-center gap-2">
+                            <button onclick="openEditItemModal('${item.id}')" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                                <span class="hidden sm:inline">Edit</span>
+                            </button>
+                            <button onclick="confirmDeleteItem('${item.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer">
+                                <i class="fa-solid fa-trash-can"></i>
+                                <span class="hidden sm:inline">Hapus</span>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('searchInput');
+            input.value = '';
+            searchQuery = '';
+            renderBoltMatrix();
+            input.focus();
+        }
+
+        function adjustStock(id, delta) {
+            const index = products.findIndex(p => p.id === id);
+            if (index === -1) return;
+            const newStock = Number(products[index].stock) + delta;
+            if (newStock < 0) {
+                showToast('Stok tidak boleh kurang dari 0', true);
+                return;
+            }
+            products[index].stock = newStock;
+            saveData();
+            renderProducts();
+        }
+
+        // --- MODAL KATEGORI ---
+        function openCategoryModal() {
+            document.getElementById('categoryForm').reset();
+            document.getElementById('categoryModal').classList.remove('hidden');
+            document.getElementById('categoryModal').classList.add('flex');
+            document.getElementById('newCategoryName').focus();
+        }
+
+        function closeCategoryModal() {
+            document.getElementById('categoryModal').classList.add('hidden');
+            document.getElementById('categoryModal').classList.remove('flex');
+        }
+
+        document.getElementById('categoryForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('newCategoryName').value.trim();
+            if (!name) return;
+
+            const randomColor = availableColors[categories.length % availableColors.length];
+            const newCat = {
+                id: 'cat_' + Date.now().toString(),
+                name,
+                icon: 'fa-box',
+                color: randomColor
+            };
+            categories.push(newCat);
+            saveData();
+            renderCategories();
+            closeCategoryModal();
+            showToast(`Kategori "${name}" berhasil ditambahkan`);
+        });
+
+        // --- MODAL BARANG ---
+        function openItemModal() {
+            document.getElementById('itemModalTitle').textContent = 'Tambah Barang Baru';
+            document.getElementById('itemForm').reset();
+            document.getElementById('itemId').value = '';
+            document.getElementById('itemModal').classList.remove('hidden');
+            document.getElementById('itemModal').classList.add('flex');
+            document.getElementById('itemName').focus();
+        }
+
+        function openEditItemModal(id) {
+            const item = products.find(p => p.id === id);
+            if (!item) return;
+
+            document.getElementById('itemModalTitle').textContent = 'Edit Barang & Harga Jual';
+            document.getElementById('itemId').value = item.id;
+            document.getElementById('itemName').value = item.name;
+            document.getElementById('itemStock').value = item.stock;
+            document.getElementById('itemUnit').value = item.unit || '';
+            document.getElementById('itemPrice').value = item.price;
+
+            document.getElementById('itemModal').classList.remove('hidden');
+            document.getElementById('itemModal').classList.add('flex');
+            document.getElementById('itemName').focus();
+        }
+
+        function closeItemModal() {
+            document.getElementById('itemModal').classList.add('hidden');
+            document.getElementById('itemModal').classList.remove('flex');
+        }
+
+        document.getElementById('itemForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const id = document.getElementById('itemId').value;
+            const name = document.getElementById('itemName').value.trim();
+            const stock = parseInt(document.getElementById('itemStock').value, 10);
+            const unit = document.getElementById('itemUnit').value.trim();
+            const price = parseInt(document.getElementById('itemPrice').value, 10);
+
+            if (!name || isNaN(stock) || isNaN(price) || stock < 0 || price < 0) {
+                showToast('Mohon isi semua data dengan benar', true);
+                return;
+            }
+
+            if (id) {
+                const idx = products.findIndex(p => p.id === id);
+                if (idx !== -1) {
+                    products[idx] = { ...products[idx], name, stock, unit, price };
+                    showToast('Data barang berhasil diperbarui');
+                }
+            } else {
+                products.push({
+                    id: 'item_' + Date.now().toString(),
+                    categoryId: activeCategoryId,
+                    name,
+                    stock,
+                    unit,
+                    price
+                });
+                showToast('Barang baru berhasil ditambahkan');
+            }
+
+            saveData();
+            renderProducts();
+            closeItemModal();
+        });
+
+        // --- MODAL KONFIRMASI HAPUS ---
+        function confirmDeleteCategory(id) {
+            const cat = categories.find(c => c.id === id);
+            if (!cat) return;
+            deleteAction = { type: 'category', id };
+            document.getElementById('deleteModalTitle').textContent = `Hapus Kategori "${cat.name}"?`;
+            document.getElementById('deleteModalDesc').textContent = 'Semua data barang di dalam kategori ini juga akan ikut terhapus.';
+            document.getElementById('deleteModal').classList.remove('hidden');
+            document.getElementById('deleteModal').classList.add('flex');
+        }
+
+        function confirmDeleteItem(id) {
+            const item = products.find(p => p.id === id);
+            if (!item) return;
+            deleteAction = { type: 'item', id };
+            document.getElementById('deleteModalTitle').textContent = 'Hapus Barang?';
+            document.getElementById('deleteModalDesc').textContent = `Barang "${item.name}" akan dihapus permanen dari tabel.`;
+            document.getElementById('deleteModal').classList.remove('hidden');
+            document.getElementById('deleteModal').classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            deleteAction = null;
+            document.getElementById('deleteModal').classList.add('hidden');
+            document.getElementById('deleteModal').classList.remove('flex');
+        }
+
+        document.getElementById('confirmDeleteBtn').addEventListener('click', function() {
+            if (!deleteAction) return;
+            if (deleteAction.type === 'category') {
+                categories = categories.filter(c => c.id !== deleteAction.id);
+                products = products.filter(p => p.categoryId !== deleteAction.id);
+                saveData();
+                renderCategories();
+                showToast('Kategori berhasil dihapus');
+            } else if (deleteAction.type === 'item') {
+                products = products.filter(p => p.id !== deleteAction.id);
+                saveData();
+                renderProducts();
+                showToast('Barang berhasil dihapus');
+            }
+            closeDeleteModal();
+        });
+
+        // Event Pencarian
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            searchQuery = e.target.value;
+            renderBoltMatrix();
+        });
+
+        // Tutup modal saat klik area luar
+        ['categoryModal', 'itemModal', 'deleteModal', 'boltPriceModal'].forEach(modalId => {
+            document.getElementById(modalId).addEventListener('click', function(e) {
+                if (e.target === this) {
+                    if (modalId === 'categoryModal') closeCategoryModal();
+                    if (modalId === 'itemModal') closeItemModal();
+                    if (modalId === 'deleteModal') closeDeleteModal();
+                    if (modalId === 'boltPriceModal') closeBoltPriceModal();
+                }
+            });
+        });
+
+        // Ekspos fungsi ke global window agar bisa dipanggil dari HTML (karena kita pakai script type="module")
+        window.goHome = goHome;
+        window.openCategory = openCategory;
+        window.openCategoryModal = openCategoryModal;
+        window.closeCategoryModal = closeCategoryModal;
+        window.addSheetRow = addSheetRow;
+        window.addSheetCol = addSheetCol;
+        window.updateSheetColHeader = updateSheetColHeader;
+        window.updateSheetCell = updateSheetCell;
+        window.clearSearch = clearSearch;
+        window.confirmDeleteCategory = confirmDeleteCategory;
+        window.closeDeleteModal = closeDeleteModal;
+        window.openEditItemModal = openEditItemModal;
+        window.confirmDeleteItem = confirmDeleteItem;
+        window.adjustStock = adjustStock;
+        window.closeItemModal = closeItemModal;
+        window.closeBoltPriceModal = closeBoltPriceModal;
+
+        // Inisialisasi
+        loadData();
+        goHome();
+    </script>
+</body>
+</html>
