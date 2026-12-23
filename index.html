@@ -411,13 +411,6 @@
         const SHEETS_STORAGE_KEY = 'bengkelku_sheets_v1';
         const SHEET_META_KEY = 'bengkelku_sheet_meta_v1';
 
-
-        // Kunci penyimpanan LocalStorage (backup offline & cache lokal)
-        const CAT_STORAGE_KEY = 'bengkelku_categories_v3';
-        const PROD_STORAGE_KEY = 'bengkelku_products_v3';
-        const BOLT_MATRIX_KEY = 'bengkelku_bolt_matrix_v1';
-        const SHEETS_STORAGE_KEY = 'bengkelku_sheets_v1';
-
         // Konfigurasi default spreadsheet kosong per kategori
         const DEFAULT_SHEET_COLS = ['A', 'B', 'C', 'D', 'E', 'F'];
         const DEFAULT_SHEET_ROWS = 15;
@@ -1191,17 +1184,6 @@
                     </div>
                 `;
                 grid.appendChild(card);
-
-                    </div>
-                    <button 
-                        onclick="event.stopPropagation(); confirmDeleteCategory('${cat.id}')" 
-                        title="Hapus kategori"
-                        class="w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-                    >
-                        <i class="fa-solid fa-trash-can text-sm"></i>
-                    </button>
-                `;
-                grid.appendChild(card);
             });
 
             // Pencarian isi spreadsheet lintas kategori (hanya tampil saat user mengetik)
@@ -1674,6 +1656,32 @@
                 `Hapus "${item.name}"?`,
                 'Data barang ini akan dihapus dari daftar.',
                 { type: 'item', id: itemId }
+            );
+        }
+
+        function confirmDeleteSheetRow(rowIdx) {
+            if (!activeCategoryId) return;
+            const sheet = ensureSheet(activeCategoryId);
+            if (sheet.rows.length <= 1) return;
+            openDeleteModal(
+                `Hapus Baris #${rowIdx + 1}?`,
+                'Data pada baris ini akan dihapus dari tabel.',
+                { type: 'sheetRow', index: rowIdx }
+            );
+        }
+
+        function confirmDeleteSheetCol(colIdx) {
+            if (!activeCategoryId) return;
+            const sheet = ensureSheet(activeCategoryId);
+            if (sheet.cols.length <= 1) return;
+            const colName = sheet.cols[colIdx] || columnLabel(colIdx);
+            openDeleteModal(
+                `Hapus Kolom "${colName}"?`,
+                'Seluruh isi pada kolom ini akan ikut terhapus.',
+                { type: 'sheetCol', index: colIdx }
+            );
+        }
+
         // Submit Form Tambah / Edit Kategori
         document.getElementById('categoryForm').addEventListener('submit', function(e) {
             e.preventDefault();
@@ -1831,44 +1839,6 @@
             } else {
                 closeDeleteModal();
             }
-
-                delete sheets[deleteAction.id];
-                products = products.filter(p => p.categoryId !== deleteAction.id);
-                saveData(false);
-                closeDeleteModal();
-                if (activeCategoryId === deleteAction.id) {
-                    goHome();
-                } else {
-                    renderCategories();
-                }
-                showToast('Kategori berhasil dihapus');
-            } else if (deleteAction.type === 'item') {
-                products = products.filter(p => p.id !== deleteAction.id);
-                saveData(false);
-                closeDeleteModal();
-                showToast('Barang berhasil dihapus');
-            } else if (deleteAction.type === 'sheetRow' && activeCategoryId) {
-                const sheet = ensureSheet(activeCategoryId);
-                if (sheet.rows.length > 1) {
-                    sheet.rows.splice(deleteAction.index, 1);
-                    saveData(false);
-                    renderBoltMatrix();
-                    showToast('Baris dihapus');
-                }
-                closeDeleteModal();
-            } else if (deleteAction.type === 'sheetCol' && activeCategoryId) {
-                const sheet = ensureSheet(activeCategoryId);
-                if (sheet.cols.length > 1) {
-                    sheet.cols.splice(deleteAction.index, 1);
-                    sheet.rows.forEach(row => row.splice(deleteAction.index, 1));
-                    saveData(false);
-                    renderBoltMatrix();
-                    showToast('Kolom dihapus');
-                }
-                closeDeleteModal();
-            } else {
-                closeDeleteModal();
-            }
         });
 
         // Event Pencarian di dalam Kategori
@@ -1914,8 +1884,6 @@
         window.openEditCategoryModal = openEditCategoryModal;
         window.closeCategoryModal = closeCategoryModal;
         window.saveCurrentCategory = saveCurrentCategory;
-        window.addSheetRow = addSheetRow;
-
         window.addSheetRow = addSheetRow;
         window.addSheetCol = addSheetCol;
         window.updateSheetHeader = updateSheetHeader;
