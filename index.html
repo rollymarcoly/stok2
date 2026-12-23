@@ -386,12 +386,11 @@
         let db;
         let auth;
         let isFirebaseReady = false;
+        let canSyncCloud = false;
         let mainDocRef = null;
 
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'bengkel-stok-app';
-        
-        // Konfigurasi Firebase Project milikmu (stok2mjd)
-        const firebaseConfig = {
+        // Konfigurasi Firebase Project milikmu (stok2mjd) untuk Vercel / hosting luar
+        const userFirebaseConfig = {
             apiKey: "AIzaSyDcPEF2qHdiD634XAUKNjXRDB9SuRV17D8",
             authDomain: "stok2mjd.firebaseapp.com",
             projectId: "stok2mjd",
@@ -401,6 +400,24 @@
             measurementId: "G-D3GYTWZR1S"
         };
 
+        // Deteksi konfigurasi sandbox Preview (jika tersedia) agar cocok dengan __initial_auth_token
+        let injectedFirebaseConfig = null;
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+            try {
+                injectedFirebaseConfig = typeof __firebase_config === 'string'
+                    ? JSON.parse(__firebase_config)
+                    : __firebase_config;
+            } catch (e) {
+                injectedFirebaseConfig = null;
+            }
+        }
+
+        const usingInjectedConfig = Boolean(injectedFirebaseConfig && injectedFirebaseConfig.apiKey);
+        const firebaseConfig = usingInjectedConfig ? injectedFirebaseConfig : userFirebaseConfig;
+        const appId = (usingInjectedConfig && typeof __app_id !== 'undefined')
+            ? __app_id
+            : 'bengkel-stok-app';
+
         try {
             const app = initializeApp(firebaseConfig);
             auth = getAuth(app);
@@ -409,7 +426,7 @@
             // Menyimpan di path khusus agar tersinkronisasi
             mainDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'store_data', 'main');
         } catch (error) {
-            console.error("Firebase init error:", error);
+            console.warn("Firebase init error, falling back to LocalStorage:", error.code || error.message);
         }
 
         // Palet warna kartu kategori
@@ -425,7 +442,7 @@
 
         // Muat data dari LocalStorage atau Firebase
         async function loadData() {
-            const loadLocal = () => {
+            const loadLocal = (syncIfEmpty = true) => {
                 const savedCats = localStorage.getItem(CAT_STORAGE_KEY);
                 if (savedCats) {
                     try { categories = JSON.parse(savedCats); } catch (e) { categories = [...defaultCategories]; }
@@ -454,7 +471,7 @@
                     sheets = {};
                 }
 
-                if (!savedCats || !savedSheets) {
+                if (syncIfEmpty && (!savedCats || !savedSheets)) {
                     saveData();
                 }
 
@@ -463,38 +480,58 @@
 
             if (isFirebaseReady) {
                 try {
-                    // Autentikasi terlebih dahulu sebelum baca/tulis data (Wajib Firebase)
-                    if (typeof __initial_auth_token !== 'undefined') {
+                    // Hanya gunakan custom token sandbox jika konfigurasi Firebase juga berasal dari sandbox
+                    if (usingInjectedConfig && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                         await signInWithCustomToken(auth, __initial_auth_token);
+                        canSyncCloud = true;
                     } else {
-                        await signInAnonymously(auth);
+                        try {
+                            await signInAnonymously(auth);
+                            canSyncCloud = true;
+                        } catch (authError) {
+                            console.warn("Firebase anonymous auth unavailable:", authError.code || authError.message);
+                            // Jika Authentication belum diaktifkan di stok2mjd, tetap coba Firestore langsung (Test Mode)
+                            if (authError.code === 'auth/configuration-not-found' || authError.code === 'auth/operation-not-allowed') {
+                                canSyncCloud = true;
+                            } else {
+                                canSyncCloud = false;
+                                loadLocal();
+                                return;
+                            }
+                        }
                     }
-                    
+
                     // Dengarkan perubahan data secara real-time dari perangkat lain
                     onSnapshot(mainDocRef, (docSnap) => {
                         if (docSnap.exists()) {
                             const data = docSnap.data();
-                            categories = data.categories ? JSON.parse(data.categories) : [];
-                            sheets = data.sheets ? JSON.parse(data.sheets) : {};
-                            products = data.products ? JSON.parse(data.products) : [];
-                            boltMatrix = data.boltMatrix ? JSON.parse(data.boltMatrix) : {};
-                            
+                            try { categories = data.categories ? JSON.parse(data.categories) : []; } catch (e) { categories = []; }
+                            try { sheets = data.sheets ? JSON.parse(data.sheets) : {}; } catch (e) { sheets = {}; }
+                            try { products = data.products ? JSON.parse(data.products) : []; } catch (e) { products = []; }
+                            try { boltMatrix = data.boltMatrix ? JSON.parse(data.boltMatrix) : {}; } catch (e) { boltMatrix = {}; }
+
                             // Tetap simpan backup secara lokal di HP
                             localStorage.setItem(CAT_STORAGE_KEY, data.categories || '[]');
                             localStorage.setItem(SHEETS_STORAGE_KEY, data.sheets || '{}');
-                            
+                            localStorage.setItem(PROD_STORAGE_KEY, data.products || '[]');
+                            localStorage.setItem(BOLT_MATRIX_KEY, data.boltMatrix || '{}');
+
                             refreshUI();
                         } else {
-                            loadLocal(); 
-                            saveData(); // Kalau dokumen cloud kosong, isi dari lokal
+                            loadLocal(false);
+                            if (canSyncCloud) {
+                                saveData(); // Kalau dokumen cloud kosong, isi dari lokal
+                            }
                         }
                     }, (error) => {
-                        console.error("Firebase sync error:", error);
+                        console.warn("Firebase sync error, falling back to LocalStorage:", error.code || error.message);
+                        canSyncCloud = false;
                         loadLocal(); // Fallback mode offline
                     });
-                    
+
                 } catch (error) {
-                    console.error("Firebase auth error:", error);
+                    console.warn("Firebase auth error, falling back to LocalStorage:", error.code || error.message);
+                    canSyncCloud = false;
                     loadLocal();
                 }
             } else {
@@ -520,13 +557,18 @@
             localStorage.setItem(SHEETS_STORAGE_KEY, JSON.stringify(sheets));
 
             // Simpan ke Firebase (Cloud) agar langsung tersinkronisasi ke perangkat bapak / pegawai
-            if (isFirebaseReady && auth && auth.currentUser) {
+            if (isFirebaseReady && mainDocRef && canSyncCloud) {
                 setDoc(mainDocRef, {
                     categories: JSON.stringify(categories),
                     sheets: JSON.stringify(sheets),
                     products: JSON.stringify(products),
                     boltMatrix: JSON.stringify(boltMatrix)
-                }).catch(err => console.error("Error saving to Firebase:", err));
+                }).catch(err => {
+                    console.warn("Error saving to Firebase:", err.code || err.message);
+                    if (err.code === 'permission-denied') {
+                        canSyncCloud = false;
+                    }
+                });
             }
         }
 
