@@ -1,598 +1,20 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manajemen Stok &amp; Harga Toko</title>
-
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Google Font: Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
-    <script>
-        // Konfigurasi font utama Tailwind
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
-                    }
-                }
-            }
-        };
-    </script>
-</head>
-<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col font-sans">
-
-    <!-- ============================================================ -->
-    <!-- HALAMAN LOGIN (Tampil sebelum masuk ke aplikasi)             -->
-    <!-- ============================================================ -->
-    <section id="loginView" class="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
-        <div class="w-full max-w-md space-y-5">
-            <!-- Branding Toko -->
-            <div class="text-center space-y-2">
-                <div class="w-16 h-16 bg-blue-600 text-white rounded-2xl shadow-md flex items-center justify-center mx-auto">
-                    <i class="fa-solid fa-store text-2xl"></i>
-                </div>
-                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Katalog Harga &amp; Stok Toko</h1>
-                <p class="text-sm text-slate-500">Masuk sebagai Admin untuk mengelola data, atau sebagai Pegawai untuk cek harga.</p>
-            </div>
-
-            <!-- Kartu Form Login -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-lg p-6 sm:p-7 space-y-5">
-                <!-- Status pengecekan sesi otomatis saat halaman dibuka -->
-                <div id="authCheckingBanner" class="flex flex-col items-center justify-center py-8 gap-3 text-slate-500">
-                    <i class="fa-solid fa-spinner fa-spin text-2xl text-blue-600"></i>
-                    <p class="text-sm font-medium">Memeriksa sesi login...</p>
-                </div>
-
-                <!-- Konten Form Login / Daftar -->
-                <div id="loginFormContent" class="hidden space-y-5">
-                    <!-- Tab Masuk / Daftar Admin -->
-                    <div id="authTabs" class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
-                        <button
-                            id="tabLoginBtn"
-                            type="button"
-                            onclick="setLoginMode('login')"
-                            class="py-2 rounded-lg text-sm font-bold bg-white text-slate-900 shadow-sm transition-all cursor-pointer"
-                        >
-                            Masuk Admin
-                        </button>
-                        <button
-                            id="tabRegisterBtn"
-                            type="button"
-                            onclick="setLoginMode('register')"
-                            class="py-2 rounded-lg text-sm font-semibold text-slate-500 hover:text-slate-700 transition-all cursor-pointer"
-                        >
-                            Daftar Akun
-                        </button>
-                    </div>
-
-                    <!-- Info Koneksi Firebase Auth -->
-                    <div id="firebaseProjectBadge" class="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-100 text-[11px] font-semibold text-blue-700">
-                        <i class="fa-solid fa-fire text-amber-500"></i>
-                        <span>Akun terhubung ke Firebase Auth (<strong id="firebaseProjectIdText">stok2mjd</strong>)</span>
-                    </div>
-
-                    <!-- Peringatan saat berjalan di Preview sandbox (bukan Vercel / stok2mjd) -->
-                    <div id="previewModeNotice" class="hidden rounded-xl bg-amber-50 border border-amber-200 text-amber-800 px-3.5 py-2.5 text-[11px] sm:text-xs font-medium flex items-start gap-2">
-                        <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0 text-amber-600"></i>
-                        <span>Kamu sedang membuka di <strong>Preview sandbox</strong>, bukan project <strong>stok2mjd</strong>. Untuk login dengan akun Email/Password milikmu, jalankan lewat <strong>Vercel</strong> atau server lokal (<code>http://localhost</code>).</span>
-                    </div>
-
-                    <!-- Kotak Pesan Error / Info -->
-                    <div id="loginErrorBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 text-xs sm:text-sm font-medium flex items-start gap-2">
-                        <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
-                        <span id="loginErrorText"></span>
-                    </div>
-                    <div id="loginInfoBox" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 px-3.5 py-2.5 text-xs sm:text-sm font-medium flex items-start gap-2">
-                        <i class="fa-solid fa-circle-check mt-0.5 shrink-0"></i>
-                        <span id="loginInfoText"></span>
-                    </div>
-
-                    <!-- Form Email & Password (Firebase Auth) -->
-                    <form id="authForm" class="space-y-4">
-                        <!-- Nama Lengkap (Hanya tampil pada tab Daftar) -->
-                        <div id="registerNameGroup" class="hidden">
-                            <label for="registerName" class="block text-sm font-semibold text-slate-700 mb-1.5">Nama Lengkap</label>
-                            <div class="relative">
-                                <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                                <input
-                                    type="text"
-                                    id="registerName"
-                                    maxlength="60"
-                                    autocomplete="name"
-                                    placeholder="Contoh: Pak Budi / Andri"
-                                    class="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
-                                >
-                            </div>
-                        </div>
-
-                        <div>
-                            <label for="loginEmail" class="block text-sm font-semibold text-slate-700 mb-1.5">Email</label>
-                            <div class="relative">
-                                <i class="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                                <input
-                                    type="email"
-                                    id="loginEmail"
-                                    required
-                                    autocomplete="email"
-                                    placeholder="nama@toko.com"
-                                    class="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
-                                >
-                            </div>
-                        </div>
-
-                        <div>
-                            <div class="flex items-center justify-between mb-1.5">
-                                <label for="loginPassword" class="block text-sm font-semibold text-slate-700">Password</label>
-                                <button
-                                    id="forgotPasswordBtn"
-                                    type="button"
-                                    onclick="handleForgotPassword()"
-                                    class="text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
-                                >
-                                    Lupa password?
-                                </button>
-                            </div>
-                            <div class="relative">
-                                <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                                <input
-                                    type="password"
-                                    id="loginPassword"
-                                    required
-                                    autocomplete="current-password"
-                                    placeholder="Minimal 6 karakter"
-                                    class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
-                                >
-                                <button
-                                    type="button"
-                                    onclick="togglePasswordVisibility('loginPassword', 'togglePassIcon1')"
-                                    title="Lihat / sembunyikan password"
-                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
-                                >
-                                    <i id="togglePassIcon1" class="fa-solid fa-eye text-sm"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Konfirmasi Password (Hanya tampil pada tab Daftar) -->
-                        <div id="confirmPasswordGroup" class="hidden">
-                            <label for="loginPasswordConfirm" class="block text-sm font-semibold text-slate-700 mb-1.5">Ulangi Password</label>
-                            <div class="relative">
-                                <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                                <input
-                                    type="password"
-                                    id="loginPasswordConfirm"
-                                    autocomplete="new-password"
-                                    placeholder="Ketik ulang password"
-                                    class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
-                                >
-                                <button
-                                    type="button"
-                                    onclick="togglePasswordVisibility('loginPasswordConfirm', 'togglePassIcon2')"
-                                    title="Lihat / sembunyikan password"
-                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
-                                >
-                                    <i id="togglePassIcon2" class="fa-solid fa-eye text-sm"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <button
-                            id="authSubmitBtn"
-                            type="submit"
-                            class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-4 rounded-xl text-sm font-bold shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer"
-                        >
-                            <i class="fa-solid fa-right-to-bracket"></i>
-                            <span>Masuk sebagai Admin</span>
-                        </button>
-                    </form>
-
-                    <!-- Pemisah -->
-                    <div class="relative flex items-center">
-                        <div class="flex-grow border-t border-slate-200"></div>
-                        <span class="px-3 text-xs font-semibold text-slate-400 uppercase">atau</span>
-                        <div class="flex-grow border-t border-slate-200"></div>
-                    </div>
-
-                    <!-- Tombol Masuk Mode Pegawai (Lihat Saja) -->
-                    <div class="space-y-2">
-                        <button
-                            id="guestLoginBtn"
-                            type="button"
-                            onclick="loginAsGuestPegawai()"
-                            class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 py-2.5 px-4 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer"
-                        >
-                            <i class="fa-solid fa-user-tag text-amber-600"></i>
-                            <span>Masuk sebagai Pegawai (Lihat Harga)</span>
-                        </button>
-                        <p class="text-[11px] text-slate-400 text-center">Pegawai hanya dapat mencari &amp; melihat harga tanpa bisa mengubah data.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================ -->
-    <!-- HEADER / NAVBAR (Tampil setelah login)                       -->
-    <!-- ============================================================ -->
-    <header id="appHeader" class="hidden bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
-            <!-- Kontrol Kiri: Kembali + Ikon + Judul -->
-            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                <button
-                    id="backHomeBtn"
-                    type="button"
-                    onclick="goHome()"
-                    title="Kembali ke Beranda"
-                    class="hidden w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 items-center justify-center transition-colors shrink-0 cursor-pointer"
-                >
-                    <i class="fa-solid fa-arrow-left"></i>
-                </button>
-
-                <div id="headerIcon" class="bg-blue-600 text-white p-2.5 rounded-xl shadow-sm shrink-0 flex items-center justify-center w-10 h-10">
-                    <i class="fa-solid fa-store text-lg"></i>
-                </div>
-
-                <div class="min-w-0">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                        <h1 id="headerTitle" class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight truncate">Katalog Toko</h1>
-                        <button
-                            id="editActiveCategoryBtn"
-                            type="button"
-                            onclick="openEditCategoryModal()"
-                            title="Edit nama kategori"
-                            class="hidden w-7 h-7 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 items-center justify-center transition-colors shrink-0 cursor-pointer"
-                        >
-                            <i class="fa-solid fa-pen-to-square text-xs"></i>
-                        </button>
-                    </div>
-                    <p id="headerSubtitle" class="text-xs text-slate-500 truncate">Pilih kategori untuk cek harga &amp; stok</p>
-                </div>
-            </div>
-
-            <!-- Kontrol Kanan: Info Role + Kelola Akun + Aksi Utama + Logout -->
-            <div class="flex items-center gap-2 shrink-0">
-                <span id="userRoleBadge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 max-w-[180px] truncate">
-                    <i class="fa-solid fa-user-shield text-[11px]"></i>
-                    <span id="userRoleLabel" class="truncate">Admin</span>
-                </span>
-
-                <!-- Tombol Kelola Akun Firebase (Khusus Admin) -->
-                <button
-                    id="manageUsersBtn"
-                    type="button"
-                    onclick="openUsersModal()"
-                    title="Kelola Akun Firebase"
-                    class="hidden bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 border border-slate-200 hover:border-blue-200 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors items-center gap-1.5 cursor-pointer shrink-0"
-                >
-                    <i class="fa-solid fa-users-gear"></i>
-                    <span class="hidden lg:inline">Akun</span>
-                </button>
-
-                <!-- Tombol Aksi Utama (Tambah Kategori di Beranda, Simpan di dalam Kategori; khusus Admin) -->
-                <button
-                    id="headerActionBtn"
-                    type="button"
-                    onclick="handleHeaderAction()"
-                    class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 sm:px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm hover:shadow flex items-center gap-2 cursor-pointer shrink-0"
-                >
-                    <i class="fa-solid fa-folder-plus"></i>
-                    <span class="hidden sm:inline">Tambah Kategori</span>
-                </button>
-
-                <!-- Tombol Keluar / Ganti Akun -->
-                <button
-                    id="logoutBtn"
-                    type="button"
-                    onclick="openLogoutModal()"
-                    title="Keluar / Ganti Akun"
-                    class="bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
-                >
-                    <i class="fa-solid fa-right-from-bracket"></i>
-                    <span class="hidden sm:inline">Keluar</span>
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <!-- ============================================================ -->
-    <!-- KONTEN UTAMA                                                 -->
-    <!-- ============================================================ -->
-    <main id="appMain" class="hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 w-full">
-
-        <!-- HALAMAN 1: BERANDA (DAFTAR KATEGORI + PENCARIAN CEPAT) -->
-        <section id="homeView" class="space-y-6">
-            <!-- Bar Pencarian Beranda -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-2.5">
-                <label for="homeSearchInput" class="block text-sm font-bold text-slate-800">
-                    <i class="fa-solid fa-magnifying-glass text-blue-600 mr-1.5"></i>
-                    Cari Kategori atau Barang / Ukuran / Harga
-                </label>
-                <div class="relative">
-                    <input
-                        type="text"
-                        id="homeSearchInput"
-                        oninput="handleHomeSearch(this.value)"
-                        placeholder="Ketik misal: Baut, Oli, M8, 10W-40, atau harga..."
-                        class="w-full pl-4 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm sm:text-base font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
-                    >
-                    <button
-                        id="clearHomeSearchBtn"
-                        type="button"
-                        onclick="clearHomeSearch()"
-                        title="Hapus pencarian"
-                        class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-600 items-center justify-center transition-colors cursor-pointer"
-                    >
-                        <i class="fa-solid fa-xmark text-sm"></i>
-                    </button>
-                </div>
-                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                    <span>Ketik untuk menyaring kategori atau mencari isi di seluruh tabel kategori.</span>
-                    <span id="homeSearchStatusBadge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold"></span>
-                </div>
-            </div>
-
-            <!-- Header Daftar Kategori -->
-            <div class="flex items-center justify-between gap-3">
-                <div>
-                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Daftar Kategori</h2>
-                    <p class="text-xs sm:text-sm text-slate-500">Pilih kategori untuk membuka tabel harga barang.</p>
-                </div>
-                <span id="categoryCountBadge" class="px-3 py-1 rounded-full bg-slate-200/80 text-slate-700 text-xs font-bold shrink-0">0 Kategori</span>
-            </div>
-
-            <!-- Grid Kartu Kategori -->
-            <div id="categoryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-
-            <!-- Empty State jika semua kategori dihapus -->
-            <div id="emptyCategoryState" class="hidden bg-white rounded-2xl border-2 border-dashed border-slate-200 py-16 px-4 text-center">
-                <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-400">
-                    <i class="fa-solid fa-folder-open text-2xl"></i>
-                </div>
-                <h3 class="text-base font-bold text-slate-900">Belum ada kategori</h3>
-                <p id="emptyCategoryDesc" class="text-sm text-slate-500 mt-1 mb-4">Buat kategori pertama seperti Baut, Oli, atau lainnya.</p>
-                <button
-                    id="emptyAddCategoryBtn"
-                    type="button"
-                    onclick="openCategoryModal()"
-                    class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
-                >
-                    + Tambah Kategori
-                </button>
-            </div>
-
-            <!-- Empty State jika pencarian kategori tidak cocok -->
-            <div id="noCategoryMatchState" class="hidden bg-white rounded-2xl border border-slate-200 p-8 text-center">
-                <p class="text-sm font-semibold text-slate-700">Tidak ada nama kategori yang cocok.</p>
-                <p class="text-xs text-slate-500 mt-1">Lihat hasil pencarian isi tabel di bawah jika tersedia.</p>
-            </div>
-
-            <!-- Hasil Pencarian Lintas Tabel Kategori -->
-            <div id="globalSearchSection" class="hidden space-y-3 pt-2">
-                <div class="flex items-center justify-between gap-2">
-                    <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
-                        <i class="fa-solid fa-table-list text-blue-600"></i>
-                        <span>Hasil di Dalam Tabel Kategori</span>
-                    </h3>
-                    <span id="globalSearchCount" class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-xs font-bold">0 baris</span>
-                </div>
-                <div id="globalSearchResults" class="space-y-2.5"></div>
-            </div>
-        </section>
-
-        <!-- HALAMAN 2: DETAIL KATEGORI (SPREADSHEET KOSONGAN) -->
-        <section id="categoryView" class="hidden space-y-5">
-            <!-- Bar Pencarian di Dalam Kategori -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-2">
-                <label id="searchLabel" for="searchInput" class="block text-sm font-bold text-slate-800">Cari di Tabel</label>
-                <div class="relative">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                    <input
-                        type="text"
-                        id="searchInput"
-                        oninput="handleSearch(this.value)"
-                        placeholder="Ketik nama barang, ukuran, atau harga..."
-                        class="w-full pl-10 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm sm:text-base font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
-                    >
-                    <button
-                        id="clearSearchBtn"
-                        type="button"
-                        onclick="clearSearch()"
-                        title="Hapus pencarian"
-                        class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-600 items-center justify-center transition-colors cursor-pointer"
-                    >
-                        <i class="fa-solid fa-xmark text-sm"></i>
-                    </button>
-                </div>
-                <div id="sheetSearchInfo" class="hidden text-xs font-semibold text-amber-700"></div>
-            </div>
-
-            <!-- Panel Informasi & Aksi Spreadsheet -->
-            <div id="sheetContainer" class="space-y-3">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-blue-800">
-                    <div class="space-y-1.5">
-                        <div class="flex items-center gap-2">
-                            <i class="fa-solid fa-table text-blue-600 shrink-0"></i>
-                            <span id="sheetInstructionText"><strong>Ketik langsung di kotak tabel</strong> lalu klik <strong>Simpan</strong> di kanan atas agar langsung terbaca di perangkat lain.</span>
-                        </div>
-                        <div id="sheetSaveStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/80 border border-blue-200 text-slate-600 text-xs font-semibold">
-                            <i class="fa-solid fa-circle text-[6px] text-slate-400"></i>
-                            <span>Memuat status penyimpanan...</span>
-                        </div>
-                    </div>
-                    <div id="sheetEditActions" class="flex flex-wrap items-center gap-2 shrink-0">
-                        <button type="button" onclick="addSheetRow()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
-                            <i class="fa-solid fa-plus"></i>
-                            <span>Tambah Baris</span>
-                        </button>
-                        <button type="button" onclick="addSheetCol()" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
-                            <i class="fa-solid fa-plus"></i>
-                            <span>Tambah Kolom</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Pembungkus Tabel Spreadsheet (Scroll Horizontal di Layar Kecil) -->
-                <div class="bg-white rounded-2xl border border-slate-300 shadow-sm overflow-hidden">
-                    <div class="overflow-x-auto">
-                        <table id="sheetTable" class="w-full border-collapse min-w-max">
-                            <thead id="sheetThead" class="bg-slate-900 text-white"></thead>
-                            <tbody id="sheetTbody" class="bg-white"></tbody>
-                        </table>
-                    </div>
-                    <div id="sheetEmptySearch" class="hidden py-10 px-4 text-center text-sm text-slate-500">
-                        Tidak ada baris yang cocok dengan pencarian Anda.
-                    </div>
-                </div>
-
-                <p class="text-[11px] text-slate-400 text-center">Tips: Gunakan tombol panah &uarr; &darr; &larr; &rarr; atau Enter untuk berpindah antar kotak seperti spreadsheet.</p>
-            </div>
-        </section>
-    </main>
-
+<!-- ... existing code ... -->
     <!-- Footer -->
     <footer id="appFooter" class="hidden py-6 px-4 text-center text-xs text-slate-400 flex-wrap items-center justify-center gap-2">
         <span>Katalog Harga &amp; Stok Toko</span>
         <span>&bull;</span>
-        <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-200/70 text-slate-600 font-semibold">
+        <button
+            type="button"
+            id="syncStatusBadge"
+            onclick="openCloudDiagModal()"
+            title="Klik untuk melihat detail koneksi Firebase Cloud"
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-200/70 text-slate-600 font-semibold cursor-pointer hover:opacity-85 transition-opacity"
+        >
             <i class="fa-solid fa-circle text-[6px] text-slate-400"></i>
             <span>Menyiapkan penyimpanan...</span>
-        </span>
+        </button>
     </footer>
-
-    <!-- ============================================================ -->
-    <!-- MODAL TAMBAH / EDIT KATEGORI                                 -->
-    <!-- ============================================================ -->
-    <div id="categoryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h3 id="categoryModalTitle" class="text-lg font-extrabold text-slate-900">Tambah Kategori</h3>
-                <button type="button" onclick="closeCategoryModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center cursor-pointer">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <form id="categoryForm" class="p-6 space-y-5">
-                <input type="hidden" id="editCategoryId" value="">
-
-                <div>
-                    <label for="categoryNameInput" class="block text-sm font-semibold text-slate-700 mb-1.5">Nama Kategori</label>
-                    <input
-                        type="text"
-                        id="categoryNameInput"
-                        required
-                        maxlength="40"
-                        placeholder="Contoh: Baut, Oli, Mur, Kampas Rem..."
-                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
-                    >
-                </div>
-
-                <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-2">Pilih Warna</label>
-                    <div id="colorPicker" class="flex flex-wrap gap-2.5"></div>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-2">Pilih Ikon</label>
-                    <div id="iconPicker" class="grid grid-cols-4 gap-2"></div>
-                </div>
-
-                <div class="flex items-center justify-end gap-3 pt-2">
-                    <button type="button" onclick="closeCategoryModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
-                        Batal
-                    </button>
-                    <button type="submit" id="saveCategoryBtn" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-colors cursor-pointer">
-                        Simpan Kategori
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ============================================================ -->
-    <!-- MODAL KONFIRMASI HAPUS (Kategori, Baris, atau Kolom)         -->
-    <!-- ============================================================ -->
-    <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-6 text-center">
-            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
-                <i class="fa-solid fa-trash-can text-xl"></i>
-            </div>
-            <h3 id="deleteModalTitle" class="text-lg font-bold text-slate-900">Hapus Data?</h3>
-            <p id="deleteModalDesc" class="text-sm text-slate-500 mt-1">Tindakan ini tidak dapat dibatalkan.</p>
-            <div class="mt-6 flex items-center justify-center gap-3">
-                <button type="button" onclick="closeDeleteModal()" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
-                    Batal
-                </button>
-                <button type="button" id="confirmDeleteBtn" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors shadow-sm cursor-pointer">
-                    Ya, Hapus
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ============================================================ -->
-    <!-- MODAL KONFIRMASI KELUAR / LOGOUT                             -->
-    <!-- ============================================================ -->
-    <div id="logoutModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-6 text-center">
-            <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-4">
-                <i class="fa-solid fa-right-from-bracket text-xl"></i>
-            </div>
-            <h3 class="text-lg font-bold text-slate-900">Keluar dari Aplikasi?</h3>
-            <p id="logoutModalDesc" class="text-sm text-slate-500 mt-1">Anda bisa masuk kembali kapan saja sebagai Admin atau Pegawai.</p>
-            <div class="mt-6 flex items-center justify-center gap-3">
-                <button type="button" onclick="closeLogoutModal()" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
-                    Batal
-                </button>
-                <button type="button" id="confirmLogoutBtn" onclick="performLogout()" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 transition-colors shadow-sm cursor-pointer">
-                    Ya, Keluar
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ============================================================ -->
-    <!-- MODAL KELOLA AKUN FIREBASE (Khusus Admin)                    -->
-    <!-- ============================================================ -->
-    <div id="usersModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-users-gear"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Kelola Akun Firebase</h3>
-                        <p class="text-xs text-slate-500 truncate">Atur akses Admin atau Pegawai secara real-time</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeUsersModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center cursor-pointer shrink-0">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <div class="p-5 space-y-4 overflow-y-auto flex-1">
-                <div class="rounded-xl bg-blue-50 border border-blue-200 px-3.5 py-2.5 text-xs text-blue-800 space-y-1">
-                    <p class="font-bold flex items-center gap-1.5">
-                        <i class="fa-solid fa-circle-info"></i>
-                        Cara membuat akun baru di Firebase:
-                    </p>
-                    <p>1. Lewat tab <strong>Daftar Akun</strong> di halaman login (akun langsung masuk ke daftar ini).</p>
-                    <p>2. Atau manual di <strong>Firebase Console &rarr; Authentication &rarr; Users &rarr; Add user</strong>.</p>
-                </div>
-
-                <div id="usersListContainer" class="space-y-2.5"></div>
-            </div>
-
+<!-- ... existing code ... -->
             <div class="px-6 py-3.5 border-t border-slate-100 bg-slate-50 flex items-center justify-end shrink-0">
                 <button type="button" onclick="closeUsersModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 transition-colors cursor-pointer">
                     Tutup
@@ -602,114 +24,83 @@
     </div>
 
     <!-- ============================================================ -->
-    <!-- TOAST NOTIFIKASI                                             -->
+    <!-- MODAL DIAGNOSTIK KONEKSI CLOUD (FIREBASE FIRESTORE)          -->
     <!-- ============================================================ -->
-    <div id="toast" class="fixed bottom-5 right-5 left-5 sm:left-auto sm:max-w-sm z-50 hidden items-center gap-2.5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-semibold transition-all">
-        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 shrink-0"></i>
-        <span id="toastText"></span>
+    <div id="cloudDiagModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-cloud"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Status Koneksi Cloud</h3>
+                        <p class="text-xs text-slate-500 truncate">Detail sinkronisasi Firebase Firestore</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCloudDiagModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center cursor-pointer shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
+                <div id="cloudDiagStatusBox" class="rounded-xl border p-3.5 font-semibold"></div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-0.5">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">Project ID / Path</p>
+                        <p id="cloudDiagProject" class="font-bold text-slate-800 break-all">-</p>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-0.5">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">Status Login Auth</p>
+                        <p id="cloudDiagAuth" class="font-bold text-slate-800 break-all">-</p>
+                    </div>
+                </div>
+
+                <div id="cloudDiagErrorBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-800 p-3.5 space-y-1.5">
+                    <p class="font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span>Penyebab Terakhir</span>
+                    </p>
+                    <p id="cloudDiagErrorCode" class="font-mono text-[11px] bg-white/80 border border-rose-200 rounded-lg px-2 py-1 break-all"></p>
+                    <p id="cloudDiagErrorAdvice" class="leading-relaxed"></p>
+                </div>
+
+                <div class="space-y-2 rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="font-bold text-slate-800">Rules Firestore yang Disarankan</p>
+                        <button type="button" onclick="copyFirestoreRules()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition-colors cursor-pointer shrink-0">
+                            <i class="fa-solid fa-copy mr-1"></i>Salin Rules
+                        </button>
+                    </div>
+                    <pre class="bg-slate-900 text-emerald-300 rounded-lg p-3 overflow-x-auto text-[11px] leading-relaxed"><code id="firestoreRulesCode">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /artifacts/{appId}/public/data/{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}</code></pre>
+                    <p class="text-[11px] text-slate-500">Tempel di <strong>Firebase Console &rarr; Build &rarr; Firestore Database &rarr; Rules</strong>, lalu klik <strong>Publish</strong>. Pastikan juga metode <strong>Anonymous</strong> &amp; <strong>Email/Password</strong> aktif di menu <strong>Authentication</strong>.</p>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
+                <button type="button" onclick="retryCloudConnection()" class="px-4 py-2 rounded-xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 transition-colors cursor-pointer flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Coba Hubungkan Ulang</span>
+                </button>
+                <button type="button" onclick="closeCloudDiagModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 transition-colors cursor-pointer">
+                    Tutup
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- ============================================================ -->
-    <!-- SCRIPT UTAMA (Firebase Auth + Firestore + Spreadsheet)       -->
+    <!-- TOAST NOTIFIKASI                                             -->
     <!-- ============================================================ -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import {
-            getAuth,
-            onAuthStateChanged,
-            signInAnonymously,
-            signInWithCustomToken,
-            signInWithEmailAndPassword,
-            createUserWithEmailAndPassword,
-            sendPasswordResetEmail,
-            updateProfile,
-            signOut
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import {
-            getFirestore,
-            doc,
-            getDoc,
-            setDoc,
-            deleteDoc,
-            collection,
-            onSnapshot
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        // ============================================================
-        // KONFIGURASI KEAMANAN & FIREBASE (stok2mjd)
-        // ============================================================
-        // Ubah ALLOW_REGISTER ke false setelah akun pemilik toko selesai dibuat
-        // agar orang luar tidak dapat mendaftar akun sendiri dari web.
-        const ALLOW_REGISTER = true;
-
-        // Opsional: isi dengan daftar email huruf kecil pemilik toko, contoh:
-        // const ADMIN_EMAILS = ['bapak@toko.com', 'saya@gmail.com'];
-        // Jika dibiarkan kosong ([]), akun baru yang mendaftar pertama kali
-        // otomatis mendapat role 'admin' (dapat diubah di menu Kelola Akun).
-        const ADMIN_EMAILS = [];
-
-        // Konfigurasi project Firebase milikmu (dipakai saat deploy ke Vercel)
-        const myFirebaseConfig = {
-            apiKey: "AIzaSyDcPEF2qHdiD634XAUKNjXRDB9SuRV17D8",
-            authDomain: "stok2mjd.firebaseapp.com",
-            projectId: "stok2mjd",
-            storageBucket: "stok2mjd.firebasestorage.app",
-            messagingSenderId: "576497155545",
-            appId: "1:576497155545:web:f9f3a478f0298467bd2dc8",
-            measurementId: "G-D3GYTWZR1S"
-        };
-
-        // Kunci penyimpanan lokal (LocalStorage) untuk backup & mode offline
-        const CAT_STORAGE_KEY = 'bengkel_categories_v1';
-        const SHEETS_STORAGE_KEY = 'bengkel_sheets_v1';
-        const META_STORAGE_KEY = 'bengkel_sheet_meta_v1';
-
-        // Preset warna untuk kartu kategori (class Tailwind ditulis utuh)
-        const COLOR_PRESETS = [
-            { id: 'blue', label: 'Biru', bg: 'bg-blue-600', softBg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-200', ring: 'ring-blue-500' },
-            { id: 'amber', label: 'Kuning', bg: 'bg-amber-500', softBg: 'bg-amber-50', text: 'text-amber-600', border: 'border-amber-200', ring: 'ring-amber-500' },
-            { id: 'emerald', label: 'Hijau', bg: 'bg-emerald-600', softBg: 'bg-emerald-50', text: 'text-emerald-600', border: 'border-emerald-200', ring: 'ring-emerald-500' },
-            { id: 'rose', label: 'Merah', bg: 'bg-rose-600', softBg: 'bg-rose-50', text: 'text-rose-600', border: 'border-rose-200', ring: 'ring-rose-500' },
-            { id: 'indigo', label: 'Nila', bg: 'bg-indigo-600', softBg: 'bg-indigo-50', text: 'text-indigo-600', border: 'border-indigo-200', ring: 'ring-indigo-500' },
-            { id: 'slate', label: 'Abu Gelap', bg: 'bg-slate-700', softBg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-300', ring: 'ring-slate-500' },
-            { id: 'cyan', label: 'Toska', bg: 'bg-cyan-600', softBg: 'bg-cyan-50', text: 'text-cyan-600', border: 'border-cyan-200', ring: 'ring-cyan-500' },
-            { id: 'purple', label: 'Ungu', bg: 'bg-purple-600', softBg: 'bg-purple-50', text: 'text-purple-600', border: 'border-purple-200', ring: 'ring-purple-500' }
-        ];
-
-        // Preset ikon Font Awesome untuk kategori bengkel/toko
-        const ICON_PRESETS = [
-            { id: 'fa-wrench', label: 'Baut' },
-            { id: 'fa-oil-can', label: 'Oli' },
-            { id: 'fa-screwdriver-wrench', label: 'Perkakas' },
-            { id: 'fa-gear', label: 'Gir' },
-            { id: 'fa-box-open', label: 'Barang' },
-            { id: 'fa-bolt', label: 'Kelistrikan' },
-            { id: 'fa-ring', label: 'Ring/Mur' },
-            { id: 'fa-tag', label: 'Lainnya' }
-        ];
-
-        // Kategori bawaan jika penyimpanan lokal & cloud benar-benar kosong
-        const DEFAULT_CATEGORIES = [
-            { id: 'cat_baut', name: 'Baut', color: 'amber', icon: 'fa-wrench' },
-            { id: 'cat_oli', name: 'Oli', color: 'blue', icon: 'fa-oil-can' }
-        ];
-
-        // ============================================================
-        // STATE APLIKASI
-        // ============================================================
-        let categories = [];
-        let sheets = {};
-        let sheetMeta = {};
-        let dirtyCategories = {};
-        let activeCategoryId = null;
-        let searchQuery = '';
-        let homeSearchQuery = '';
-        let selectedColor = 'blue';
-        let selectedIcon = 'fa-box-open';
-        let pendingDeleteAction = null;
-        let toastTimer = null;
-        let localSaveTimer = null;
-
+<!-- ... existing code ... -->
         // State Firebase & Autentikasi
         let authInstance = null;
         let db = null;
@@ -720,253 +111,11 @@
         let unsubMainDoc = null;
         let unsubSheetsCol = null;
         let unsubUsersCol = null;
+        let lastCloudError = null;
+        let lastGuestAuthError = null;
+        let cloudCheckTimer = null;
         let userProfiles = [];
-        let currentUser = null;
-        let currentRole = null;
-        let authMode = 'login';
-        let authCheckResolved = false;
-        let isAuthBusy = false;
-        let hasEnteredApp = false;
-        let isSavingCategory = false;
-
-        // ============================================================
-        // FUNGSI UTILITAS DASAR
-        // ============================================================
-        function escapeHtml(value) {
-            return String(value ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function escapeRegExp(str) {
-            return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        }
-
-        // Menyoroti kata kunci pencarian dengan aman tanpa risiko XSS
-        function highlightText(text, query) {
-            const raw = String(text ?? '');
-            const q = String(query ?? '').trim();
-            if (!q) return escapeHtml(raw);
-
-            const regex = new RegExp(`(${escapeRegExp(q)})`, 'gi');
-            const parts = raw.split(regex);
-            return parts.map((part, idx) =>
-                idx % 2 === 1
-                    ? `<mark class="bg-yellow-200 text-slate-900 rounded px-0.5 font-semibold">${escapeHtml(part)}</mark>`
-                    : escapeHtml(part)
-            ).join('');
-        }
-
-        function formatTimeHHMM(timestamp) {
-            try {
-                const d = new Date(timestamp);
-                const hh = String(d.getHours()).padStart(2, '0');
-                const mm = String(d.getMinutes()).padStart(2, '0');
-                return `${hh}:${mm}`;
-            } catch {
-                return '';
-            }
-        }
-
-        // Mengonversi indeks angka (0, 1, 2...) ke label kolom spreadsheet (A, B, ..., Z, AA...)
-        function getColumnLetter(index) {
-            let n = index;
-            let result = '';
-            while (n >= 0) {
-                result = String.fromCharCode((n % 26) + 65) + result;
-                n = Math.floor(n / 26) - 1;
-            }
-            return result;
-        }
-
-        function getColorPreset(colorId) {
-            return COLOR_PRESETS.find((c) => c.id === colorId) || COLOR_PRESETS[0];
-        }
-
-        function isAdminMode() {
-            return currentRole === 'admin';
-        }
-
-        function isEmailAllowedAsAdmin(email) {
-            const clean = String(email || '').trim().toLowerCase();
-            if (!clean) return false;
-            if (ADMIN_EMAILS.length === 0) return true;
-            return ADMIN_EMAILS.map((e) => e.trim().toLowerCase()).includes(clean);
-        }
-
-        // ============================================================
-        // UTILITAS SPREADSHEET & PENYIMPANAN LOKAL
-        // ============================================================
-        function createEmptySheet(colCount = 6, rowCount = 15) {
-            const headers = [];
-            for (let c = 0; c < colCount; c++) {
-                headers.push(getColumnLetter(c));
-            }
-            const rows = [];
-            for (let r = 0; r < rowCount; r++) {
-                rows.push(new Array(colCount).fill(''));
-            }
-            return { headers, rows };
-        }
-
-        // Menormalkan struktur sheet (termasuk parsing JSON string dari Firestore)
-        function normalizeSheetData(rawSheet) {
-            try {
-                if (!rawSheet) return createEmptySheet();
-
-                let headers = rawSheet.headers;
-                if (typeof headers === 'string') {
-                    headers = JSON.parse(headers);
-                }
-                if (!Array.isArray(headers) || headers.length === 0) {
-                    headers = ['A', 'B', 'C', 'D', 'E', 'F'];
-                }
-                headers = headers.map((h, idx) => String(h ?? getColumnLetter(idx)));
-
-                let rows = rawSheet.rows;
-                if (!rows && typeof rawSheet.rowsJson === 'string') {
-                    rows = JSON.parse(rawSheet.rowsJson);
-                } else if (typeof rows === 'string') {
-                    rows = JSON.parse(rows);
-                }
-                if (!Array.isArray(rows) || rows.length === 0) {
-                    rows = [new Array(headers.length).fill('')];
-                }
-
-                const normalizedRows = rows.map((row) => {
-                    const arr = Array.isArray(row) ? row.map((v) => String(v ?? '')) : [];
-                    while (arr.length < headers.length) arr.push('');
-                    return arr.slice(0, headers.length);
-                });
-
-                return { headers, rows: normalizedRows };
-            } catch (err) {
-                console.warn('Format sheet tidak valid, membuat tabel kosong baru:', err);
-                return createEmptySheet();
-            }
-        }
-
-        function ensureCategorySheet(catId) {
-            if (!sheets[catId]) {
-                sheets[catId] = createEmptySheet();
-            } else {
-                sheets[catId] = normalizeSheetData(sheets[catId]);
-            }
-            return sheets[catId];
-        }
-
-        function countFilledRows(sheet) {
-            if (!sheet || !Array.isArray(sheet.rows)) return 0;
-            return sheet.rows.filter((row) =>
-                Array.isArray(row) && row.some((cell) => String(cell ?? '').trim() !== '')
-            ).length;
-        }
-
-        function loadLocalData() {
-            try {
-                const rawCats = localStorage.getItem(CAT_STORAGE_KEY);
-                if (rawCats) {
-                    const parsedCats = JSON.parse(rawCats);
-                    if (Array.isArray(parsedCats)) {
-                        categories = parsedCats;
-                    }
-                }
-            } catch (err) {
-                console.warn('Gagal membaca kategori dari LocalStorage:', err);
-            }
-
-            if (!Array.isArray(categories) || categories.length === 0) {
-                categories = DEFAULT_CATEGORIES.map((c) => ({ ...c }));
-            }
-
-            try {
-                const rawSheets = localStorage.getItem(SHEETS_STORAGE_KEY);
-                if (rawSheets) {
-                    const parsedSheets = JSON.parse(rawSheets);
-                    if (parsedSheets && typeof parsedSheets === 'object') {
-                        sheets = {};
-                        Object.keys(parsedSheets).forEach((catId) => {
-                            sheets[catId] = normalizeSheetData(parsedSheets[catId]);
-                        });
-                    }
-                }
-            } catch (err) {
-                console.warn('Gagal membaca spreadsheet dari LocalStorage:', err);
-            }
-
-            try {
-                const rawMeta = localStorage.getItem(META_STORAGE_KEY);
-                if (rawMeta) {
-                    const parsedMeta = JSON.parse(rawMeta);
-                    if (parsedMeta && typeof parsedMeta === 'object') {
-                        sheetMeta = parsedMeta;
-                    }
-                }
-            } catch (err) {
-                console.warn('Gagal membaca metadata dari LocalStorage:', err);
-            }
-
-            categories.forEach((c) => ensureCategorySheet(c.id));
-        }
-
-        function saveLocalCategories() {
-            try {
-                localStorage.setItem(CAT_STORAGE_KEY, JSON.stringify(categories));
-            } catch (err) {
-                console.warn('Gagal menyimpan kategori ke LocalStorage:', err);
-            }
-        }
-
-        function saveLocalSheets() {
-            try {
-                localStorage.setItem(SHEETS_STORAGE_KEY, JSON.stringify(sheets));
-            } catch (err) {
-                console.warn('Gagal menyimpan spreadsheet ke LocalStorage:', err);
-            }
-        }
-
-        function saveLocalMeta() {
-            try {
-                localStorage.setItem(META_STORAGE_KEY, JSON.stringify(sheetMeta));
-            } catch (err) {
-                console.warn('Gagal menyimpan metadata ke LocalStorage:', err);
-            }
-        }
-
-        function scheduleLocalSheetBackup() {
-            if (localSaveTimer) clearTimeout(localSaveTimer);
-            localSaveTimer = setTimeout(() => {
-                saveLocalSheets();
-            }, 350);
-        }
-
-        // ============================================================
-        // UI HELPER: TOAST, STATUS, & HEADER
-        // ============================================================
-        function showToast(message, isWarning = false) {
-            const toast = document.getElementById('toast');
-            const toastText = document.getElementById('toastText');
-            const toastIcon = document.getElementById('toastIcon');
-            if (!toast || !toastText || !toastIcon) return;
-
-            toastText.textContent = message;
-            toastIcon.className = isWarning
-                ? 'fa-solid fa-triangle-exclamation text-amber-400 shrink-0'
-                : 'fa-solid fa-circle-check text-emerald-400 shrink-0';
-
-            toast.classList.remove('hidden');
-            toast.classList.add('flex');
-
-            if (toastTimer) clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                toast.classList.add('hidden');
-                toast.classList.remove('flex');
-            }, 3200);
-        }
-
+// ... existing code ...
         function setSyncStatus(mode, text) {
             const badge = document.getElementById('syncStatusBadge');
             if (!badge) return;
@@ -984,306 +133,28 @@
                 wrapperClass = 'bg-amber-50 text-amber-700 border border-amber-200';
             }
 
-            badge.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold ${wrapperClass}`;
+            badge.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold cursor-pointer hover:opacity-85 transition-opacity ${wrapperClass}`;
             badge.innerHTML = `<i class="fa-solid fa-circle text-[6px] ${dotClass}"></i><span>${escapeHtml(text)}</span>`;
         }
-
-        function updateSheetSaveStatusBadge(catId = activeCategoryId) {
-            const badge = document.getElementById('sheetSaveStatusBadge');
-            if (!badge || !catId) return;
-
-            if (!isAdminMode()) {
-                const meta = sheetMeta[catId];
-                const infoText = meta?.updatedAt
-                    ? `Mode Lihat Saja • Diperbarui ${formatTimeHHMM(meta.updatedAt)}`
-                    : 'Mode Lihat Saja • Data terbaru';
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/80 border border-amber-200 text-amber-700 text-xs font-semibold';
-                badge.innerHTML = `<i class="fa-solid fa-eye text-[10px]"></i><span>${escapeHtml(infoText)}</span>`;
-                return;
-            }
-
-            if (isSavingCategory) {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-100 border border-blue-200 text-blue-700 text-xs font-semibold';
-                badge.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[10px]"></i><span>Menyimpan ke cloud...</span>';
-                return;
-            }
-
-            if (dirtyCategories[catId]) {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-xs font-bold';
-                badge.innerHTML = '<i class="fa-solid fa-circle text-[6px] text-amber-500"></i><span>Ada perubahan — klik Simpan</span>';
-                return;
-            }
-
-            const meta = sheetMeta[catId];
-            if (meta?.savedToCloud && meta?.updatedAt) {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold';
-                badge.innerHTML = `<i class="fa-solid fa-cloud-check fa-circle-check text-[10px] text-emerald-600"></i><span>Tersimpan di cloud • ${escapeHtml(formatTimeHHMM(meta.updatedAt))}</span>`;
+// ... existing code ...
             } else if (cloudReady) {
                 badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/80 border border-blue-200 text-slate-600 text-xs font-semibold';
                 badge.innerHTML = '<i class="fa-solid fa-circle text-[6px] text-emerald-500"></i><span>Siap disimpan ke cloud</span>';
             } else {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold';
-                badge.innerHTML = '<i class="fa-solid fa-hard-drive text-[10px]"></i><span>Mode Lokal (belum terhubung ke cloud)</span>';
+                const codeHint = lastCloudError?.code ? ` (${lastCloudError.code})` : '';
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold cursor-pointer hover:bg-amber-100 transition-colors';
+                badge.setAttribute('onclick', 'openCloudDiagModal()');
+                badge.title = 'Klik untuk melihat penyebab Mode Lokal';
+                badge.innerHTML = `<i class="fa-solid fa-hard-drive text-[10px]"></i><span>Mode Lokal${escapeHtml(codeHint)} — klik untuk cek</span>`;
             }
         }
-
-        function updateHeaderActionButton() {
-            const btn = document.getElementById('headerActionBtn');
-            if (!btn) return;
-
-            if (!isAdminMode()) {
-                btn.classList.add('hidden');
-                btn.classList.remove('flex');
-                return;
-            }
-
-            btn.classList.remove('hidden');
-            btn.classList.add('flex');
-
-            if (activeCategoryId === null) {
-                btn.disabled = false;
-                btn.className = 'bg-blue-600 hover:bg-blue-700 text-white px-3.5 sm:px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm hover:shadow flex items-center gap-2 cursor-pointer shrink-0';
-                btn.innerHTML = '<i class="fa-solid fa-folder-plus"></i><span class="hidden sm:inline">Tambah Kategori</span>';
-            } else if (isSavingCategory) {
-                btn.disabled = true;
-                btn.className = 'bg-emerald-500 text-white px-3.5 sm:px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm flex items-center gap-2 cursor-wait shrink-0 opacity-90';
-                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span class="hidden sm:inline">Menyimpan...</span>';
-            } else if (dirtyCategories[activeCategoryId]) {
-                btn.disabled = false;
-                btn.className = 'bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 sm:px-4 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm hover:shadow flex items-center gap-2 cursor-pointer shrink-0 ring-2 ring-emerald-300';
-                btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span class="hidden sm:inline">Simpan*</span>';
-            } else {
-                btn.disabled = false;
-                btn.className = 'bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 sm:px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm hover:shadow flex items-center gap-2 cursor-pointer shrink-0';
-                btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span class="hidden sm:inline">Simpan</span>';
-            }
-        }
-
-        function handleHeaderAction() {
-            if (!isAdminMode()) return;
-            if (activeCategoryId === null) {
-                openCategoryModal();
-            } else {
-                saveCurrentCategorySheet(true, activeCategoryId);
-            }
-        }
-
-        function updateUserHeaderUI() {
-            const roleBadge = document.getElementById('userRoleBadge');
-            const manageUsersBtn = document.getElementById('manageUsersBtn');
-
-            if (roleBadge) {
-                if (isAdminMode()) {
-                    const displayLabel = currentUser?.displayName
-                        || (currentUser?.email ? currentUser.email.split('@')[0] : 'Admin');
-                    roleBadge.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 max-w-[180px] truncate';
-                    roleBadge.innerHTML = `<i class="fa-solid fa-user-shield text-[11px] shrink-0"></i><span id="userRoleLabel" class="truncate" title="${escapeHtml(currentUser?.email || 'Admin')}">Admin: ${escapeHtml(displayLabel)}</span>`;
-                } else {
-                    roleBadge.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 max-w-[180px] truncate';
-                    roleBadge.innerHTML = '<i class="fa-solid fa-user-tag text-[11px] shrink-0"></i><span id="userRoleLabel" class="truncate">Pegawai (Lihat Saja)</span>';
-                }
-            }
-
-            if (manageUsersBtn) {
-                if (isAdminMode() && currentUser && !currentUser.isAnonymous) {
-                    manageUsersBtn.classList.remove('hidden');
-                    manageUsersBtn.classList.add('flex');
-                } else {
-                    manageUsersBtn.classList.add('hidden');
-                    manageUsersBtn.classList.remove('flex');
-                }
-            }
-
-            updateHeaderActionButton();
-        }
-
-        function setAppShellVisible(visible) {
-            const loginView = document.getElementById('loginView');
-            const appHeader = document.getElementById('appHeader');
-            const appMain = document.getElementById('appMain');
-            const appFooter = document.getElementById('appFooter');
-
-            if (visible) {
-                loginView.classList.add('hidden');
-                appHeader.classList.remove('hidden');
-                appMain.classList.remove('hidden');
-                appFooter.classList.remove('hidden');
-                appFooter.classList.add('flex');
-            } else {
-                loginView.classList.remove('hidden');
-                appHeader.classList.add('hidden');
-                appMain.classList.add('hidden');
-                appFooter.classList.add('hidden');
-                appFooter.classList.remove('flex');
-            }
-        }
-
-        // ============================================================
-        // UI & LOGIKA HALAMAN LOGIN
-        // ============================================================
-        function showLoginFormReady() {
-            const checking = document.getElementById('authCheckingBanner');
-            const formContent = document.getElementById('loginFormContent');
-            const tabs = document.getElementById('authTabs');
-
-            if (checking) checking.classList.add('hidden');
-            if (formContent) formContent.classList.remove('hidden');
-            if (tabs && !ALLOW_REGISTER) {
-                tabs.classList.add('hidden');
-            }
-            if (window.location.protocol === 'file:') {
-                showLoginError('Aplikasi dibuka langsung lewat file://. Firebase Auth tidak mendukung mode ini—silakan buka lewat Vercel atau server lokal (http://localhost).');
-            }
-        }
-
-        // Bersihkan kotak pesan error dan info pada halaman login
-        function clearLoginMessages() {
-            const errBox = document.getElementById('loginErrorBox');
-            const errText = document.getElementById('loginErrorText');
-            const infoBox = document.getElementById('loginInfoBox');
-            const infoText = document.getElementById('loginInfoText');
-            if (errBox) errBox.classList.add('hidden');
-            if (errText) errText.textContent = '';
-            if (infoBox) infoBox.classList.add('hidden');
-            if (infoText) infoText.textContent = '';
-        }
-
-        function showLoginError(message) {
-            const errBox = document.getElementById('loginErrorBox');
-            const errText = document.getElementById('loginErrorText');
-            const infoBox = document.getElementById('loginInfoBox');
-            if (infoBox) infoBox.classList.add('hidden');
-            if (errText) errText.textContent = String(message || 'Terjadi kesalahan.');
-            if (errBox) errBox.classList.remove('hidden');
-        }
-
-        function showLoginInfo(message) {
-            const errBox = document.getElementById('loginErrorBox');
-            const infoBox = document.getElementById('loginInfoBox');
-            const infoText = document.getElementById('loginInfoText');
-            if (errBox) errBox.classList.add('hidden');
-            if (infoText) infoText.textContent = String(message || '');
-            if (infoBox) infoBox.classList.remove('hidden');
-        }
-
-        // Ubah tampilan form antara tab Masuk Admin dan Daftar Akun
-        function setLoginMode(mode) {
-            authMode = (mode === 'register' && ALLOW_REGISTER) ? 'register' : 'login';
-            clearLoginMessages();
-
-            const tabLoginBtn = document.getElementById('tabLoginBtn');
-            const tabRegisterBtn = document.getElementById('tabRegisterBtn');
-            const registerNameGroup = document.getElementById('registerNameGroup');
-            const registerNameInput = document.getElementById('registerName');
-            const confirmGroup = document.getElementById('confirmPasswordGroup');
-            const confirmInput = document.getElementById('loginPasswordConfirm');
-            const passwordInput = document.getElementById('loginPassword');
-            const forgotBtn = document.getElementById('forgotPasswordBtn');
-            const submitBtn = document.getElementById('authSubmitBtn');
-
-            const isRegister = authMode === 'register';
-
-            if (tabLoginBtn && tabRegisterBtn) {
-                tabLoginBtn.className = isRegister
-                    ? 'py-2 rounded-lg text-sm font-semibold text-slate-500 hover:text-slate-700 transition-all cursor-pointer'
-                    : 'py-2 rounded-lg text-sm font-bold bg-white text-slate-900 shadow-sm transition-all cursor-pointer';
-                tabRegisterBtn.className = isRegister
-                    ? 'py-2 rounded-lg text-sm font-bold bg-white text-slate-900 shadow-sm transition-all cursor-pointer'
-                    : 'py-2 rounded-lg text-sm font-semibold text-slate-500 hover:text-slate-700 transition-all cursor-pointer';
-            }
-
-            if (registerNameGroup) registerNameGroup.classList.toggle('hidden', !isRegister);
-            if (registerNameInput) registerNameInput.required = isRegister;
-            if (confirmGroup) confirmGroup.classList.toggle('hidden', !isRegister);
-            if (confirmInput) confirmInput.required = isRegister;
-            if (forgotBtn) forgotBtn.classList.toggle('hidden', isRegister);
-            if (passwordInput) {
-                passwordInput.setAttribute('autocomplete', isRegister ? 'new-password' : 'current-password');
-            }
-            if (submitBtn && !isAuthBusy) {
-                submitBtn.innerHTML = isRegister
-                    ? '<i class="fa-solid fa-user-plus"></i><span>Daftar &amp; Masuk</span>'
-                    : '<i class="fa-solid fa-right-to-bracket"></i><span>Masuk sebagai Admin</span>';
-            }
-        }
-
-        function setAuthButtonsBusy(busy, activeTarget = '') {
-            isAuthBusy = busy;
-            const submitBtn = document.getElementById('authSubmitBtn');
-            const guestBtn = document.getElementById('guestLoginBtn');
-
-            submitBtn.disabled = busy;
-            guestBtn.disabled = busy;
-            submitBtn.classList.toggle('opacity-70', busy);
-            guestBtn.classList.toggle('opacity-70', busy);
-
-            if (busy && activeTarget === 'admin') {
-                submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Memproses...</span>';
-            } else if (authMode === 'register') {
-                submitBtn.innerHTML = '<i class="fa-solid fa-user-plus"></i><span>Daftar &amp; Masuk</span>';
-            } else {
-                submitBtn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i><span>Masuk sebagai Admin</span>';
-            }
-
-            if (busy && activeTarget === 'guest') {
-                guestBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-amber-600"></i><span>Membuka katalog...</span>';
-            } else {
-                guestBtn.innerHTML = '<i class="fa-solid fa-user-tag text-amber-600"></i><span>Masuk sebagai Pegawai (Lihat Harga)</span>';
-            }
-        }
-
-        // Tampilkan atau sembunyikan isi kolom password
-        function togglePasswordVisibility(inputId, iconId) {
-            const input = document.getElementById(inputId);
-            const icon = document.getElementById(iconId);
-            if (!input || !icon) return;
-
-            if (input.type === 'password') {
-                input.type = 'text';
-                icon.className = 'fa-solid fa-eye-slash text-sm';
-            } else {
-                input.type = 'password';
-                icon.className = 'fa-solid fa-eye text-sm';
-            }
-        }
-
-        function mapFirebaseAuthError(err) {
-            const code = err?.code || '';
-            const suffix = code ? ` (Kode: ${code})` : '';
-            switch (code) {
-                case 'auth/invalid-credential':
-                case 'auth/wrong-password':
-                case 'auth/user-not-found':
-                    return `Email atau password salah. Pastikan akun sudah dibuat lewat tab Daftar Akun atau Firebase Console.${suffix}`;
-                case 'auth/invalid-email':
-                    return `Format email tidak valid.${suffix}`;
-                case 'auth/email-already-in-use':
-                    return `Email ini sudah terdaftar. Silakan gunakan tab Masuk Admin.${suffix}`;
-                case 'auth/weak-password':
-                    return `Password terlalu lemah. Gunakan minimal 6 karakter.${suffix}`;
-                case 'auth/user-disabled':
-                    return `Akun ini sedang dinonaktifkan di Firebase Console.${suffix}`;
-                case 'auth/too-many-requests':
-                    return `Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.${suffix}`;
-                case 'auth/network-request-failed':
-                    return `Koneksi internet bermasalah. Periksa jaringan Anda.${suffix}`;
-                case 'auth/unauthorized-domain':
-                    return `Domain website ini belum diizinkan. Tambahkan domain Vercel kamu di Firebase Console → Authentication → Settings → Authorized domains.${suffix}`;
-                case 'auth/invalid-api-key':
-                    return `Konfigurasi apiKey Firebase tidak valid.${suffix}`;
-                case 'auth/operation-not-supported-in-this-environment':
-                    return `Lingkungan browser ini tidak mendukung login Firebase (jangan buka langsung via file://).${suffix}`;
-                case 'auth/operation-not-allowed':
-                case 'auth/configuration-not-found':
-                case 'auth/admin-restricted-operation':
-                    return `Login Email/Password belum diaktifkan di Firebase Console (Build → Authentication → Sign-in method → Email/Password → Enable).${suffix}`;
-                default:
-                    return `${err?.message || 'Gagal masuk. Silakan coba lagi.'}${suffix}`;
-            }
-        }
-
+// ... existing code ...
         // Lepas seluruh listener Firestore saat logout atau terjadi error
         function detachFirestoreListeners() {
+            if (cloudCheckTimer) {
+                clearTimeout(cloudCheckTimer);
+                cloudCheckTimer = null;
+            }
             if (typeof unsubMainDoc === 'function') {
                 unsubMainDoc();
                 unsubMainDoc = null;
@@ -1299,139 +170,181 @@
             firebaseListenersAttached = false;
         }
 
+        // Petakan kode error Firestore / Auth menjadi panduan perbaikan singkat
+        function mapFirestoreError(errObj) {
+            const code = String(errObj?.code || '').toLowerCase();
+            switch (code) {
+                case 'permission-denied':
+                    return 'Izin baca/tulis ditolak oleh Firestore Rules (biasanya masih Production Mode atau Test Mode sudah kedaluwarsa). Salin Rules di bawah, tempel di Firebase Console → Firestore Database → Rules, lalu klik Publish.';
+                case 'not-found':
+                    return 'Database Firestore belum dibuat di project ini. Buka Firebase Console → Build → Firestore Database → klik Create database.';
+                case 'unavailable':
+                case 'timeout':
+                    return 'Server Firestore tidak merespons. Periksa koneksi internet, pastikan database Firestore sudah dibuat, atau matikan AdBlock/Brave Shield sementara.';
+                case 'failed-precondition':
+                    return 'Firestore belum siap di project ini atau browser membatasi penyimpanan. Coba muat ulang halaman di Chrome/Edge biasa.';
+                case 'unauthenticated':
+                case 'auth/no-user':
+                case 'auth/operation-not-allowed':
+                case 'auth/configuration-not-found':
+                case 'auth/admin-restricted-operation':
+                    return 'Belum terautentikasi ke Firebase Auth. Untuk mode Pegawai, aktifkan metode Anonymous di Build → Authentication → Sign-in method → Anonymous → Enable & Save.';
+                default:
+                    return errObj?.message || 'Koneksi Firestore gagal. Periksa apakah database sudah dibuat dan Rules sudah mengizinkan akses.';
+            }
+        }
+
+        // Render isi modal diagnostik koneksi cloud
+        function renderCloudDiagModal() {
+            const statusBox = document.getElementById('cloudDiagStatusBox');
+            const projectEl = document.getElementById('cloudDiagProject');
+            const authEl = document.getElementById('cloudDiagAuth');
+            const errorBox = document.getElementById('cloudDiagErrorBox');
+            const errorCodeEl = document.getElementById('cloudDiagErrorCode');
+            const errorAdviceEl = document.getElementById('cloudDiagErrorAdvice');
+            if (!statusBox || !projectEl || !authEl || !errorBox) return;
+
+            const envLabel = usingSandboxConfig ? 'Preview Sandbox' : 'Vercel / Stok2mjd';
+            projectEl.textContent = `${activeAppId} (${envLabel})`;
+
+            const fbUser = authInstance?.currentUser;
+            if (fbUser) {
+                authEl.textContent = fbUser.isAnonymous
+                    ? 'Aktif (Pegawai / Anonymous)'
+                    : `Aktif (${fbUser.email || 'Admin'})`;
+            } else {
+                authEl.textContent = 'Belum login Firebase Auth';
+            }
+
+            if (cloudReady) {
+                statusBox.className = 'rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 p-3.5 font-semibold flex items-center gap-2';
+                statusBox.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600 text-sm shrink-0"></i><span>Terhubung ke Firebase Cloud! Semua perubahan yang disimpan akan langsung tersinkronisasi antar perangkat.</span>';
+                errorBox.classList.add('hidden');
+            } else {
+                statusBox.className = 'rounded-xl border border-amber-200 bg-amber-50 text-amber-800 p-3.5 font-semibold flex items-center gap-2';
+                statusBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-600 text-sm shrink-0"></i><span>Saat ini berjalan di Mode Lokal (data hanya tersimpan di browser perangkat ini).</span>';
+                errorBox.classList.remove('hidden');
+                const errObj = lastCloudError || { code: 'belum-terhubung', message: 'Belum menerima balasan dari Firestore.' };
+                errorCodeEl.textContent = `Kode: ${errObj.code || 'unknown'}${errObj.message ? ' — ' + errObj.message : ''}`;
+                errorAdviceEl.textContent = mapFirestoreError(errObj);
+            }
+        }
+
+        function openCloudDiagModal() {
+            renderCloudDiagModal();
+            const modal = document.getElementById('cloudDiagModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCloudDiagModal() {
+            const modal = document.getElementById('cloudDiagModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Salin contoh Firestore Rules menggunakan execCommand agar aman di iFrame
+        function copyFirestoreRules() {
+            const codeEl = document.getElementById('firestoreRulesCode');
+            if (!codeEl) return;
+            try {
+                const temp = document.createElement('textarea');
+                temp.value = codeEl.textContent || '';
+                temp.style.position = 'fixed';
+                temp.style.opacity = '0';
+                document.body.appendChild(temp);
+                temp.focus();
+                temp.select();
+                document.execCommand('copy');
+                document.body.removeChild(temp);
+                showToast('Rules Firestore berhasil disalin!');
+            } catch (err) {
+                console.warn('Gagal menyalin Rules Firestore:', err);
+                showToast('Gagal menyalin otomatis. Blok teks Rules lalu salin manual.', true);
+            }
+        }
+
+        async function retryCloudConnection() {
+            if (!db) {
+                showToast('Firebase belum terinisialisasi. Muat ulang halaman.', true);
+                return;
+            }
+            detachFirestoreListeners();
+            cloudReady = false;
+            lastCloudError = null;
+            setSyncStatus('saving', 'Menghubungkan ke cloud...');
+            renderCloudDiagModal();
+
+            // Jika masuk sebagai Pegawai dan belum punya sesi Auth, coba ulang login anonim
+            if (authInstance && !authInstance.currentUser && !isAdminMode()) {
+                try {
+                    if (usingSandboxConfig && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        const cred = await signInWithCustomToken(authInstance, __initial_auth_token);
+                        currentUser = cred.user;
+                    } else {
+                        const cred = await signInAnonymously(authInstance);
+                        currentUser = cred.user;
+                    }
+                    lastGuestAuthError = null;
+                } catch (err) {
+                    lastGuestAuthError = err;
+                }
+            }
+
+            attachFirestoreListeners();
+            setTimeout(() => {
+                renderCloudDiagModal();
+                if (activeCategoryId) updateSheetSaveStatusBadge(activeCategoryId);
+            }, 1200);
+        }
+
         // Pembatas waktu agar proses login tidak macet jika Firestore lambat / belum siap
-        function withTimeout(promise, ms, fallbackValue = null) {
-            let timerId;
-            const timeoutPromise = new Promise((resolve) => {
-                timerId = setTimeout(() => resolve(fallbackValue), ms);
-            });
-            return Promise.race([
-                Promise.resolve(promise).finally(() => clearTimeout(timerId)),
-                timeoutPromise
-            ]);
-        }
-
-        // Ambil role akun dari Firestore (/artifacts/{appId}/public/data/users/{uid})
-        async function resolveUserRole(user) {
-            if (!user || user.isAnonymous) return 'pegawai';
-            const fallbackRole = isEmailAllowedAsAdmin(user.email) ? 'admin' : 'pegawai';
-            if (!db || !authInstance?.currentUser) return fallbackRole;
-
-            try {
-                const userDocRef = doc(db, 'artifacts', activeAppId, 'public', 'data', 'users', user.uid);
-                const snap = await withTimeout(
-                    getDoc(userDocRef).catch((readErr) => {
-                        console.warn('Gagal membaca role dari Firestore, memakai aturan default:', readErr);
-                        return null;
-                    }),
-                    4000,
-                    null
-                );
-                if (snap && snap.exists()) {
-                    const data = snap.data();
-                    if (data.role === 'admin' || data.role === 'pegawai') {
-                        return data.role;
-                    }
-                }
-            } catch (err) {
-                console.warn('Gagal membaca role dari Firestore, memakai aturan default:', err);
-            }
-            return fallbackRole;
-        }
-
-        // Simpan / perbarui profil akun Firebase di Firestore (tanpa password)
-        async function upsertUserProfileToCloud(user, role, explicitName = '', isNewAccount = false) {
-            if (!db || !authInstance?.currentUser || !user || user.isAnonymous) return;
-            try {
-                const now = Date.now();
-                const cleanName = String(explicitName || user.displayName || '').trim()
-                    || (user.email ? user.email.split('@')[0] : 'Pengguna');
-                const userDocRef = doc(db, 'artifacts', activeAppId, 'public', 'data', 'users', user.uid);
-                const payload = {
-                    uid: user.uid,
-                    name: cleanName,
-                    email: user.email || '',
-                    role: role === 'admin' ? 'admin' : 'pegawai',
-                    lastLoginAt: now
-                };
-                if (isNewAccount) {
-                    payload.createdAt = now;
-                }
-                await setDoc(userDocRef, payload, { merge: true });
-            } catch (err) {
-                console.warn('Gagal menyimpan profil akun ke Firestore:', err);
-            }
-        }
-
-        function attachUsersListener() {
-            if (unsubUsersCol || !db || !authInstance?.currentUser || authInstance.currentUser.isAnonymous) return;
-            try {
-                const usersColRef = collection(db, 'artifacts', activeAppId, 'public', 'data', 'users');
-                unsubUsersCol = onSnapshot(usersColRef, (snapshot) => {
-                    const list = [];
-                    snapshot.forEach((docSnap) => {
-                        const d = docSnap.data();
-                        list.push({
-                            uid: d.uid || docSnap.id,
-                            name: d.name || (d.email ? d.email.split('@')[0] : 'Pengguna'),
-                            email: d.email || '',
-                            role: d.role === 'admin' ? 'admin' : 'pegawai',
-                            lastLoginAt: d.lastLoginAt || 0,
-                            createdAt: d.createdAt || 0
-                        });
-                    });
-
-                    // Urutkan: Admin lebih dulu, lalu alfabet nama
-                    list.sort((a, b) => {
-                        if (a.role !== b.role) return a.role === 'admin' ? -1 : 1;
-                        return a.name.localeCompare(b.name, 'id');
-                    });
-                    userProfiles = list;
-
-                    // Perbarui hak akses secara real-time jika Admin lain mengubah role akun ini
-                    if (currentUser && !currentUser.isAnonymous) {
-                        const myDoc = userProfiles.find((u) => u.uid === currentUser.uid);
-                        if (myDoc && myDoc.role !== currentRole) {
-                            currentRole = myDoc.role;
-                            updateUserHeaderUI();
-                            if (activeCategoryId === null) {
-                                document.getElementById('headerSubtitle').textContent = isAdminMode()
-                                    ? 'Pilih kategori untuk kelola harga & stok'
-                                    : 'Mode Pegawai • Pilih kategori untuk cek harga';
-                                renderCategories();
-                            } else {
-                                openCategory(activeCategoryId, searchQuery);
-                            }
-                            showToast(
-                                currentRole === 'admin'
-                                    ? 'Akses akun Anda diubah menjadi Admin.'
-                                    : 'Akses akun Anda diubah menjadi Pegawai (Lihat Saja).',
-                                currentRole !== 'admin'
-                            );
-                        }
-                    }
-
-                    const usersModal = document.getElementById('usersModal');
-                    if (usersModal && !usersModal.classList.contains('hidden')) {
-                        renderUsersList();
-                    }
-                }, (error) => {
-                    console.warn('Firestore snapshot error (users):', error);
-                });
-            } catch (err) {
-                console.warn('Gagal memasang listener daftar akun:', err);
-            }
-        }
-
+// ... existing code ...
         function attachFirestoreListeners() {
             if (firebaseListenersAttached || !db) return;
+
+            // Pastikan sudah terautentikasi sebelum memasang listener Firestore
+            if (!authInstance?.currentUser) {
+                cloudReady = false;
+                lastCloudError = {
+                    code: lastGuestAuthError?.code || 'auth/no-user',
+                    message: lastGuestAuthError?.message || 'Belum login Firebase Auth (aktifkan Anonymous untuk mode Pegawai).'
+                };
+                setSyncStatus('local', `Mode Lokal (${lastCloudError.code})`);
+                if (activeCategoryId) updateSheetSaveStatusBadge(activeCategoryId);
+                return;
+            }
+
             firebaseListenersAttached = true;
+            setSyncStatus('saving', 'Menghubungkan ke cloud...');
+
+            // Pengaman jika server Firestore tidak membalas sama sekali (mis. database belum dibuat / diblokir)
+            if (cloudCheckTimer) clearTimeout(cloudCheckTimer);
+            cloudCheckTimer = setTimeout(() => {
+                if (!cloudReady) {
+                    lastCloudError = {
+                        code: 'timeout',
+                        message: 'Firestore belum merespons dalam 7 detik.'
+                    };
+                    setSyncStatus('local', 'Mode Lokal (timeout — klik cek)');
+                    if (activeCategoryId) updateSheetSaveStatusBadge(activeCategoryId);
+                    const diagModal = document.getElementById('cloudDiagModal');
+                    if (diagModal && !diagModal.classList.contains('hidden')) {
+                        renderCloudDiagModal();
+                    }
+                }
+            }, 7000);
 
             try {
                 // 1. Pantau dokumen utama kategori
                 const mainDocRef = doc(db, 'artifacts', activeAppId, 'public', 'data', 'store', 'main');
                 unsubMainDoc = onSnapshot(mainDocRef, (snap) => {
+                    if (cloudCheckTimer) {
+                        clearTimeout(cloudCheckTimer);
+                        cloudCheckTimer = null;
+                    }
                     cloudReady = true;
+                    lastCloudError = null;
                     setSyncStatus('cloud', 'Tersinkronisasi (Cloud)');
 
                     if (snap.exists()) {
@@ -1469,11 +382,31 @@
                                 updateSheetSaveStatusBadge(activeCategoryId);
                             }
                         }
+                    } else if (hasEnteredApp && activeCategoryId) {
+                        updateSheetSaveStatusBadge(activeCategoryId);
+                    }
+
+                    const diagModal = document.getElementById('cloudDiagModal');
+                    if (diagModal && !diagModal.classList.contains('hidden')) {
+                        renderCloudDiagModal();
                     }
                 }, (error) => {
+                    if (cloudCheckTimer) {
+                        clearTimeout(cloudCheckTimer);
+                        cloudCheckTimer = null;
+                    }
                     console.warn('Firestore snapshot error (store/main):', error);
                     cloudReady = false;
-                    setSyncStatus('local', 'Mode Lokal (LocalStorage)');
+                    lastCloudError = {
+                        code: error?.code || 'firestore-error',
+                        message: error?.message || String(error)
+                    };
+                    setSyncStatus('local', `Mode Lokal (${lastCloudError.code})`);
+                    if (activeCategoryId) updateSheetSaveStatusBadge(activeCategoryId);
+                    const diagModal = document.getElementById('cloudDiagModal');
+                    if (diagModal && !diagModal.classList.contains('hidden')) {
+                        renderCloudDiagModal();
+                    }
                 });
 
                 // 2. Pantau koleksi spreadsheet per kategori (tidak saling menimpa antar HP)
@@ -1520,6 +453,14 @@
                     }
                 }, (error) => {
                     console.warn('Firestore snapshot error (category_sheets):', error);
+                    if (!cloudReady) {
+                        lastCloudError = {
+                            code: error?.code || 'firestore-error',
+                            message: error?.message || String(error)
+                        };
+                        setSyncStatus('local', `Mode Lokal (${lastCloudError.code})`);
+                        if (activeCategoryId) updateSheetSaveStatusBadge(activeCategoryId);
+                    }
                 });
 
                 // 3. Pantau daftar akun Firebase untuk Admin / perubahan role real-time
@@ -1527,78 +468,24 @@
             } catch (err) {
                 console.warn('Gagal memasang listener Firestore:', err);
                 cloudReady = false;
+                lastCloudError = {
+                    code: err?.code || 'listener-error',
+                    message: err?.message || String(err)
+                };
                 detachFirestoreListeners();
-                setSyncStatus('local', 'Mode Lokal (LocalStorage)');
+                setSyncStatus('local', `Mode Lokal (${lastCloudError.code})`);
+                if (activeCategoryId) updateSheetSaveStatusBadge(activeCategoryId);
             }
         }
 
         async function initFirebase() {
-            // Timeout pengaman supaya halaman login tidak macet di spinner
-            const fallbackTimer = setTimeout(() => {
-                if (!authCheckResolved) {
-                    authCheckResolved = true;
-                    showLoginFormReady();
-                }
-            }, 3500);
-
-            try {
-                usingSandboxConfig = (typeof __firebase_config !== 'undefined' && Boolean(__firebase_config));
-                const activeConfig = usingSandboxConfig
-                    ? (typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config)
-                    : myFirebaseConfig;
-
-                activeAppId = (typeof __app_id !== 'undefined' && __app_id)
-                    ? __app_id
-                    : 'stok2mjd';
-
-                const projectIdEl = document.getElementById('firebaseProjectIdText');
-                if (projectIdEl && activeConfig.projectId) {
-                    projectIdEl.textContent = activeConfig.projectId;
-                }
-
-                const previewNotice = document.getElementById('previewModeNotice');
-                if (previewNotice) {
-                    previewNotice.classList.toggle('hidden', !usingSandboxConfig);
-                }
-
-                const app = initializeApp(activeConfig);
-                authInstance = getAuth(app);
-                db = getFirestore(app);
-
-                // Otomatis masuk kembali bagi Admin yang belum keluar di Vercel
-                onAuthStateChanged(authInstance, async (user) => {
-                    currentUser = user || null;
-                    if (isAuthBusy) return;
-
-                    if (!authCheckResolved) {
-                        authCheckResolved = true;
-                        clearTimeout(fallbackTimer);
-                        if (user && !user.isAnonymous && !usingSandboxConfig) {
-                            const role = await resolveUserRole(user);
-                            upsertUserProfileToCloud(user, role);
-                            enterAppWithRole(role, user);
-                            return;
-                        }
-                        showLoginFormReady();
-                    }
-                });
-            } catch (err) {
-                clearTimeout(fallbackTimer);
-                console.warn('Gagal inisialisasi Firebase, beralih ke mode lokal:', err);
-                authCheckResolved = true;
-                setSyncStatus('local', 'Mode Lokal (LocalStorage)');
-                showLoginFormReady();
-            }
-        }
-
-        // ============================================================
-        // SIMPAN DATA KE FIRESTORE
-        // ============================================================
+// ... existing code ...
         async function persistCategoriesToCloud() {
             saveLocalCategories();
             if (!db || !isAdminMode()) return false;
             if (!authInstance?.currentUser) {
-                setSyncStatus('local', 'Mode Lokal (LocalStorage)');
+                lastCloudError = { code: 'auth/no-user', message: 'Sesi login Firebase tidak aktif.' };
+                setSyncStatus('local', 'Mode Lokal (auth/no-user)');
                 return false;
             }
 
@@ -1610,11 +497,17 @@
                     updatedAt: Date.now()
                 }, { merge: true });
                 cloudReady = true;
+                lastCloudError = null;
                 setSyncStatus('cloud', 'Tersinkronisasi (Cloud)');
                 return true;
             } catch (err) {
                 console.warn('Gagal menyimpan kategori ke Firestore:', err);
-                setSyncStatus('local', 'Mode Lokal (LocalStorage)');
+                cloudReady = false;
+                lastCloudError = {
+                    code: err?.code || 'write-error',
+                    message: err?.message || String(err)
+                };
+                setSyncStatus('local', `Mode Lokal (${lastCloudError.code})`);
                 return false;
             }
         }
@@ -1636,6 +529,7 @@
             if (!db || !authInstance?.currentUser) {
                 isSavingCategory = false;
                 dirtyCategories[targetCatId] = false;
+                lastCloudError = { code: 'auth/no-user', message: 'Sesi login Firebase tidak aktif.' };
                 sheetMeta[targetCatId] = {
                     updatedAt: now,
                     updatedBy: currentUser?.email || 'Lokal',
@@ -1645,7 +539,7 @@
                 updateHeaderActionButton();
                 updateSheetSaveStatusBadge(targetCatId);
                 if (showSuccessToast) {
-                    showToast(`"${cat.name}" tersimpan di perangkat ini (belum tersambung ke cloud).`, true);
+                    showToast(`"${cat.name}" tersimpan lokal (klik status di bawah untuk cek penyebab).`, true);
                 }
                 return;
             }
@@ -1666,6 +560,7 @@
                 await persistCategoriesToCloud();
 
                 cloudReady = true;
+                lastCloudError = null;
                 dirtyCategories[targetCatId] = false;
                 sheetMeta[targetCatId] = {
                     updatedAt: now,
@@ -1679,9 +574,14 @@
                 }
             } catch (err) {
                 console.warn('Gagal menyimpan spreadsheet ke Firestore:', err);
-                setSyncStatus('local', 'Mode Lokal (LocalStorage)');
+                cloudReady = false;
+                lastCloudError = {
+                    code: err?.code || 'write-error',
+                    message: err?.message || String(err)
+                };
+                setSyncStatus('local', `Mode Lokal (${lastCloudError.code})`);
                 if (showSuccessToast) {
-                    showToast('Gagal simpan ke cloud. Data aman di perangkat ini.', true);
+                    showToast(`Gagal simpan ke cloud (${lastCloudError.code}). Data aman di perangkat ini.`, true);
                 }
             } finally {
                 isSavingCategory = false;
@@ -1689,123 +589,14 @@
                 updateSheetSaveStatusBadge(targetCatId);
             }
         }
-
-        // ============================================================
-        // PROSES LOGIN, DAFTAR, LUPA PASSWORD, GUEST & LOGOUT
-        // ============================================================
-        function enterAppWithRole(role, user) {
-            currentRole = role === 'admin' ? 'admin' : 'pegawai';
-            currentUser = user || null;
-            hasEnteredApp = true;
-
-            setAppShellVisible(true);
-            updateUserHeaderUI();
-            attachFirestoreListeners();
-            goHome();
-        }
-
-        async function handleAuthFormSubmit(e) {
-            e.preventDefault();
-            if (isAuthBusy) return;
-            clearLoginMessages();
-
-            const fullName = document.getElementById('registerName').value.trim();
-            const email = document.getElementById('loginEmail').value.trim();
-            const password = document.getElementById('loginPassword').value;
-            const confirmPassword = document.getElementById('loginPasswordConfirm').value;
-
-            if (authMode === 'register' && !fullName) {
-                showLoginError('Nama lengkap wajib diisi.');
-                document.getElementById('registerName').focus();
-                return;
-            }
-            if (!email || !password) {
-                showLoginError('Email dan password wajib diisi.');
-                return;
-            }
-            if (password.length < 6) {
-                showLoginError('Password minimal 6 karakter.');
-                return;
-            }
-            if (authMode === 'register' && password !== confirmPassword) {
-                showLoginError('Konfirmasi password tidak sama.');
-                return;
-            }
-            if (!authInstance) {
-                showLoginError('Layanan login belum siap. Periksa koneksi internet Anda.');
-                return;
-            }
-
-            setAuthButtonsBusy(true, 'admin');
-            try {
-                let cred;
-                let role;
-                if (authMode === 'register') {
-                    if (!ALLOW_REGISTER) {
-                        throw { code: 'auth/operation-not-allowed' };
-                    }
-                    cred = await createUserWithEmailAndPassword(authInstance, email, password);
-                    await withTimeout(
-                        updateProfile(cred.user, { displayName: fullName }).catch((profileErr) => {
-                            console.warn('Gagal mengatur displayName Firebase Auth:', profileErr);
-                        }),
-                        4000,
-                        null
-                    );
-                    role = isEmailAllowedAsAdmin(cred.user.email) ? 'admin' : 'pegawai';
-                    upsertUserProfileToCloud(cred.user, role, fullName, true);
-                    showToast('Akun Firebase berhasil dibuat!');
-                } else {
-                    cred = await signInWithEmailAndPassword(authInstance, email, password);
-                    role = await resolveUserRole(cred.user);
-                    upsertUserProfileToCloud(cred.user, role);
-                }
-
-                document.getElementById('registerName').value = '';
-                document.getElementById('loginPassword').value = '';
-                document.getElementById('loginPasswordConfirm').value = '';
-                setAuthButtonsBusy(false);
-                enterAppWithRole(role, cred.user);
-
-                if (role === 'pegawai') {
-                    showToast('Akun ini masuk dengan akses Pegawai (lihat saja).', true);
-                } else {
-                    showToast(`Selamat datang, ${cred.user.displayName || cred.user.email}!`);
-                }
-            } catch (err) {
-                console.warn('Login/Daftar Admin gagal:', err);
-                setAuthButtonsBusy(false);
-                showLoginError(mapFirebaseAuthError(err));
-            }
-        }
-
-        async function handleForgotPassword() {
-            const email = document.getElementById('loginEmail').value.trim();
-            if (!email) {
-                showLoginError('Ketik email Anda di kolom Email terlebih dahulu, lalu klik "Lupa password?".');
-                document.getElementById('loginEmail').focus();
-                return;
-            }
-            if (!authInstance) {
-                showLoginError('Layanan Firebase belum siap.');
-                return;
-            }
-
-            try {
-                await sendPasswordResetEmail(authInstance, email);
-                showLoginInfo(`Link reset password telah dikirim ke ${email}. Periksa kotak masuk atau folder spam.`);
-            } catch (err) {
-                console.warn('Gagal mengirim email reset password:', err);
-                showLoginError(mapFirebaseAuthError(err));
-            }
-        }
-
+// ... existing code ...
         async function loginAsGuestPegawai() {
             if (isAuthBusy) return;
             clearLoginMessages();
             setAuthButtonsBusy(true, 'guest');
 
             let guestUser = null;
+            lastGuestAuthError = null;
             try {
                 if (authInstance) {
                     if (usingSandboxConfig && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
@@ -1817,973 +608,47 @@
                     }
                 }
             } catch (err) {
-                // Jika Anonymous Auth belum diaktifkan, tetap izinkan melihat data lokal / publik
-                console.warn('Anonymous login tidak tersedia, mencoba baca data langsung:', err);
+                // Simpan kode error agar langsung tampil di Diagnostik Cloud
+                lastGuestAuthError = err;
+                console.warn('Anonymous login tidak tersedia:', err);
             }
 
             setAuthButtonsBusy(false);
             enterAppWithRole('pegawai', guestUser);
-            showToast('Masuk sebagai Pegawai (mode lihat harga).');
+            showToast(
+                guestUser
+                    ? 'Masuk sebagai Pegawai (mode lihat harga).'
+                    : 'Masuk sebagai Pegawai (Mode Lokal — aktifkan Anonymous Auth untuk cloud).',
+                !guestUser
+            );
         }
-
-        function openLogoutModal() {
-            const modal = document.getElementById('logoutModal');
-            const desc = document.getElementById('logoutModalDesc');
-            const hasUnsaved = isAdminMode() && Object.values(dirtyCategories).some(Boolean);
-            desc.textContent = hasUnsaved
-                ? 'Ada perubahan tabel yang belum disimpan ke cloud. Yakin ingin keluar?'
-                : 'Anda bisa masuk kembali kapan saja sebagai Admin atau Pegawai.';
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeLogoutModal() {
-            const modal = document.getElementById('logoutModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        async function performLogout() {
-            closeLogoutModal();
-            detachFirestoreListeners();
-            cloudReady = false;
-            try {
-                if (authInstance && authInstance.currentUser) {
-                    await signOut(authInstance);
-                }
-            } catch (err) {
-                console.warn('Gagal signOut Firebase:', err);
-            }
-
+// ... existing code ...
             currentUser = null;
             currentRole = null;
+            lastCloudError = null;
+            lastGuestAuthError = null;
             userProfiles = [];
-            hasEnteredApp = false;
-            activeCategoryId = null;
-            searchQuery = '';
-            homeSearchQuery = '';
-            dirtyCategories = {};
-            document.getElementById('registerName').value = '';
-            document.getElementById('loginPassword').value = '';
-            document.getElementById('loginPasswordConfirm').value = '';
-            document.getElementById('homeSearchInput').value = '';
-            document.getElementById('searchInput').value = '';
-
-            setLoginMode('login');
-            showLoginFormReady();
-            setAppShellVisible(false);
-            showToast('Anda telah keluar.');
-        }
-
-        // ============================================================
-        // NAVIGASI BERANDA & HALAMAN KATEGORI
-        // ============================================================
-        function goHome() {
-            activeCategoryId = null;
-            searchQuery = '';
-
-            document.getElementById('homeView').classList.remove('hidden');
-            document.getElementById('categoryView').classList.add('hidden');
-            document.getElementById('backHomeBtn').classList.add('hidden');
-            document.getElementById('backHomeBtn').classList.remove('flex');
-            document.getElementById('editActiveCategoryBtn').classList.add('hidden');
-            document.getElementById('editActiveCategoryBtn').classList.remove('flex');
-
-            const headerIcon = document.getElementById('headerIcon');
-            headerIcon.className = 'bg-blue-600 text-white p-2.5 rounded-xl shadow-sm shrink-0 flex items-center justify-center w-10 h-10';
-            headerIcon.innerHTML = '<i class="fa-solid fa-store text-lg"></i>';
-            document.getElementById('headerTitle').textContent = 'Katalog Toko';
-            document.getElementById('headerSubtitle').textContent = isAdminMode()
-                ? 'Pilih kategori untuk kelola harga & stok'
-                : 'Mode Pegawai • Pilih kategori untuk cek harga';
-
-            updateHeaderActionButton();
-            renderHomeView();
-        }
-
-        function openCategory(catId, initialSearch = '') {
-            const cat = categories.find((c) => c.id === catId);
-            if (!cat) {
-                goHome();
-                return;
-            }
-
-            activeCategoryId = cat.id;
-            searchQuery = String(initialSearch ?? '');
-            ensureCategorySheet(cat.id);
-
-            const preset = getColorPreset(cat.color);
-            document.getElementById('homeView').classList.add('hidden');
-            document.getElementById('categoryView').classList.remove('hidden');
-            document.getElementById('backHomeBtn').classList.remove('hidden');
-            document.getElementById('backHomeBtn').classList.add('flex');
-
-            const editActiveBtn = document.getElementById('editActiveCategoryBtn');
-            if (isAdminMode()) {
-                editActiveBtn.classList.remove('hidden');
-                editActiveBtn.classList.add('flex');
-            } else {
-                editActiveBtn.classList.add('hidden');
-                editActiveBtn.classList.remove('flex');
-            }
-
-            const headerIcon = document.getElementById('headerIcon');
-            headerIcon.className = `${preset.bg} text-white p-2.5 rounded-xl shadow-sm shrink-0 flex items-center justify-center w-10 h-10`;
-            headerIcon.innerHTML = `<i class="fa-solid ${escapeHtml(cat.icon)} text-lg"></i>`;
-            document.getElementById('headerTitle').textContent = cat.name;
-            document.getElementById('headerSubtitle').textContent = isAdminMode()
-                ? 'Tabel spreadsheet • Edit lalu klik Simpan'
-                : 'Mode Pegawai • Lihat harga barang';
-
-            document.getElementById('searchLabel').textContent = `Cari di Tabel ${cat.name}`;
-            document.getElementById('searchInput').value = searchQuery;
-            toggleClearButton('clearSearchBtn', searchQuery);
-
-            const instruction = document.getElementById('sheetInstructionText');
-            const editActions = document.getElementById('sheetEditActions');
-            if (isAdminMode()) {
-                instruction.innerHTML = '<strong>Ketik langsung di kotak tabel</strong> lalu klik <strong>Simpan</strong> di kanan atas agar langsung terbaca di perangkat lain.';
-                editActions.classList.remove('hidden');
-            } else {
-                instruction.innerHTML = '<strong>Mode Lihat Saja:</strong> Gunakan kolom pencarian di atas untuk menemukan harga barang dengan cepat.';
-                editActions.classList.add('hidden');
-            }
-
-            updateHeaderActionButton();
-            updateSheetSaveStatusBadge(cat.id);
-            renderSheetTable();
-        }
-
-        // ============================================================
-        // RENDER BERANDA & PENCARIAN LINTAS TABEL
-        // ============================================================
-        function toggleClearButton(buttonId, value) {
-            const btn = document.getElementById(buttonId);
-            if (!btn) return;
-            if (String(value ?? '').trim().length > 0) {
-                btn.classList.remove('hidden');
-                btn.classList.add('flex');
-            } else {
-                btn.classList.add('hidden');
-                btn.classList.remove('flex');
-            }
-        }
-
-        function handleHomeSearch(value) {
-            homeSearchQuery = String(value ?? '');
-            toggleClearButton('clearHomeSearchBtn', homeSearchQuery);
-            renderHomeView();
-        }
-
-        function clearHomeSearch() {
-            homeSearchQuery = '';
-            const input = document.getElementById('homeSearchInput');
-            input.value = '';
-            toggleClearButton('clearHomeSearchBtn', '');
-            renderHomeView();
-            input.focus();
-        }
-
-        function renderHomeView() {
-            renderCategories();
-            renderGlobalSearchResults(homeSearchQuery);
-        }
-
-        function renderCategories() {
-            const grid = document.getElementById('categoryGrid');
-            const emptyState = document.getElementById('emptyCategoryState');
-            const noMatchState = document.getElementById('noCategoryMatchState');
-            const countBadge = document.getElementById('categoryCountBadge');
-            const emptyAddBtn = document.getElementById('emptyAddCategoryBtn');
-            const emptyDesc = document.getElementById('emptyCategoryDesc');
-
-            const q = homeSearchQuery.trim().toLowerCase();
-            countBadge.textContent = `${categories.length} Kategori`;
-
-            if (categories.length === 0) {
-                grid.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                noMatchState.classList.add('hidden');
-                if (isAdminMode()) {
-                    emptyAddBtn.classList.remove('hidden');
-                    emptyDesc.textContent = 'Buat kategori pertama seperti Baut, Oli, atau lainnya.';
-                } else {
-                    emptyAddBtn.classList.add('hidden');
-                    emptyDesc.textContent = 'Admin belum menambahkan kategori barang.';
-                }
-                return;
-            }
-
-            emptyState.classList.add('hidden');
-            const filtered = q
-                ? categories.filter((cat) => cat.name.toLowerCase().includes(q))
-                : categories;
-
-            if (filtered.length === 0) {
-                grid.innerHTML = '';
-                noMatchState.classList.remove('hidden');
-                return;
-            }
-
-            noMatchState.classList.add('hidden');
-            grid.innerHTML = '';
-
-            filtered.forEach((cat) => {
-                const preset = getColorPreset(cat.color);
-                const sheet = ensureCategorySheet(cat.id);
-                const filledCount = countFilledRows(sheet);
-                const colCount = sheet.headers.length;
-                const isDirty = isAdminMode() && Boolean(dirtyCategories[cat.id]);
-
-                const card = document.createElement('div');
-                card.className = `group bg-white rounded-2xl border ${isDirty ? 'border-amber-300 ring-1 ring-amber-200' : 'border-slate-200'} hover:border-blue-300 shadow-sm hover:shadow-md transition-all p-5 flex items-center justify-between gap-3 cursor-pointer`;
-                card.onclick = () => openCategory(cat.id);
-
-                const statusText = filledCount > 0
-                    ? `${filledCount} baris terisi &bull; ${colCount} kolom`
-                    : `Tabel kosong (${colCount} kolom)`;
-
-                card.innerHTML = `
-                    <div class="flex items-center gap-4 min-w-0">
-                        <div class="w-12 h-12 rounded-xl ${preset.bg} text-white flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition-transform">
-                            <i class="fa-solid ${escapeHtml(cat.icon)} text-xl"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <h3 class="text-base font-extrabold text-slate-900 truncate">${highlightText(cat.name, homeSearchQuery)}</h3>
-                            <p class="text-xs text-slate-500 mt-0.5 truncate">${statusText}</p>
-                            ${isDirty ? '<span class="inline-block mt-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Belum disimpan</span>' : ''}
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                        ${isAdminMode() ? `
-                            <button
-                                type="button"
-                                data-action="edit"
-                                data-id="${escapeHtml(cat.id)}"
-                                title="Edit kategori"
-                                class="w-9 h-9 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 flex items-center justify-center transition-colors cursor-pointer"
-                            >
-                                <i class="fa-solid fa-pen-to-square text-sm"></i>
-                            </button>
-                            <button
-                                type="button"
-                                data-action="delete"
-                                data-id="${escapeHtml(cat.id)}"
-                                title="Hapus kategori"
-                                class="w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
-                            >
-                                <i class="fa-solid fa-trash-can text-sm"></i>
-                            </button>
-                        ` : `
-                            <div class="w-9 h-9 rounded-xl bg-slate-50 text-slate-400 group-hover:text-blue-600 group-hover:bg-blue-50 flex items-center justify-center transition-colors">
-                                <i class="fa-solid fa-chevron-right text-sm"></i>
-                            </div>
-                        `}
-                    </div>
-                `;
-
-                // Tangani klik tombol Edit / Hapus agar tidak ikut membuka kartu kategori
-                const editBtn = card.querySelector('[data-action="edit"]');
-                if (editBtn) {
-                    editBtn.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        openEditCategoryModal(cat.id);
-                    });
-                }
-                const deleteBtn = card.querySelector('[data-action="delete"]');
-                if (deleteBtn) {
-                    deleteBtn.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        confirmDeleteCategory(cat.id);
-                    });
-                }
-
-                grid.appendChild(card);
-            });
-        }
-
-        function renderGlobalSearchResults(query) {
-            const section = document.getElementById('globalSearchSection');
-            const resultsEl = document.getElementById('globalSearchResults');
-            const countEl = document.getElementById('globalSearchCount');
-            const statusBadge = document.getElementById('homeSearchStatusBadge');
-
-            const trimmed = String(query ?? '').trim();
-            if (!trimmed) {
-                section.classList.add('hidden');
-                statusBadge.classList.add('hidden');
-                resultsEl.innerHTML = '';
-                return;
-            }
-
-            const q = trimmed.toLowerCase();
-            const matches = [];
-
-            categories.forEach((cat) => {
-                const sheet = ensureCategorySheet(cat.id);
-                sheet.rows.forEach((row, rIdx) => {
-                    const hasMatch = row.some((cell) => String(cell ?? '').toLowerCase().includes(q));
-                    if (hasMatch) {
-                        const nonEmptyCells = [];
-                        row.forEach((cell, cIdx) => {
-                            const val = String(cell ?? '').trim();
-                            if (val) {
-                                nonEmptyCells.push({
-                                    header: sheet.headers[cIdx] || getColumnLetter(cIdx),
-                                    value: val
-                                });
-                            }
-                        });
-                        matches.push({
-                            cat,
-                            rowNumber: rIdx + 1,
-                            cells: nonEmptyCells
-                        });
-                    }
-                });
-            });
-
-            statusBadge.classList.remove('hidden');
-            statusBadge.textContent = `${matches.length} baris ditemukan`;
-
-            if (matches.length === 0) {
-                section.classList.add('hidden');
-                resultsEl.innerHTML = '';
-                return;
-            }
-
-            section.classList.remove('hidden');
-            countEl.textContent = `${matches.length} baris`;
-
-            const displayMatches = matches.slice(0, 50);
-            resultsEl.innerHTML = displayMatches.map((m) => {
-                const preset = getColorPreset(m.cat.color);
-                const cellChips = m.cells.map((c) => `
-                    <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 text-xs text-slate-800">
-                        <span class="font-bold text-slate-500">${escapeHtml(c.header)}:</span>
-                        <span class="font-semibold">${highlightText(c.value, trimmed)}</span>
-                    </span>
-                `).join('');
-
-                return `
-                    <button
-                        type="button"
-                        data-cat-id="${escapeHtml(m.cat.id)}"
-                        class="global-result-btn w-full text-left bg-white hover:bg-blue-50/60 border border-slate-200 hover:border-blue-300 rounded-xl p-3.5 transition-all shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 cursor-pointer"
-                    >
-                        <div class="space-y-1.5 min-w-0">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold text-white ${preset.bg}">
-                                    <i class="fa-solid ${escapeHtml(m.cat.icon)} text-[10px]"></i>
-                                    ${escapeHtml(m.cat.name)}
-                                </span>
-                                <span class="text-xs font-semibold text-slate-400">Baris #${m.rowNumber}</span>
-                            </div>
-                            <div class="flex flex-wrap gap-1.5">${cellChips}</div>
-                        </div>
-                        <span class="text-xs font-bold text-blue-600 shrink-0 flex items-center gap-1">
-                            Buka tabel
-                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                        </span>
-                    </button>
-                `;
-            }).join('');
-
-            if (matches.length > 50) {
-                resultsEl.innerHTML += `<p class="text-xs text-center text-slate-500 py-2">Menampilkan 50 dari ${matches.length} baris yang cocok. Persempit kata kunci untuk hasil lebih spesifik.</p>`;
-            }
-
-            resultsEl.querySelectorAll('.global-result-btn').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    openCategory(btn.dataset.catId, trimmed);
-                });
-            });
-        }
-
-        // ============================================================
-        // RENDER & INTERAKSI SPREADSHEET KATEGORI
-        // ============================================================
-        function handleSearch(value) {
-            searchQuery = String(value ?? '');
-            toggleClearButton('clearSearchBtn', searchQuery);
-            renderSheetTable();
-        }
-
-        function clearSearch() {
-            searchQuery = '';
-            const input = document.getElementById('searchInput');
-            input.value = '';
-            toggleClearButton('clearSearchBtn', '');
-            renderSheetTable();
-            input.focus();
-        }
-
-        function renderSheetTable() {
-            if (!activeCategoryId) return;
-            const sheet = ensureCategorySheet(activeCategoryId);
-            const thead = document.getElementById('sheetThead');
-            const tbody = document.getElementById('sheetTbody');
-            const emptySearch = document.getElementById('sheetEmptySearch');
-            const searchInfo = document.getElementById('sheetSearchInfo');
-            const canEdit = isAdminMode();
-            const q = searchQuery.trim().toLowerCase();
-
-            // Render Header Kolom
-            let headerHtml = '<tr><th class="w-12 px-2 py-2.5 text-center text-xs font-bold text-slate-400 border border-slate-700 bg-slate-900 sticky left-0 z-10">#</th>';
-            sheet.headers.forEach((colName, cIdx) => {
-                headerHtml += `
-                    <th class="border border-slate-700 bg-slate-900 p-0 min-w-[140px]">
-                        <div class="flex items-center">
-                            <input
-                                type="text"
-                                value="${escapeHtml(colName)}"
-                                ${canEdit ? '' : 'readonly'}
-                                oninput="handleHeaderInput(${cIdx}, this.value)"
-                                placeholder="${getColumnLetter(cIdx)}"
-                                class="w-full px-3 py-2.5 bg-transparent text-white text-xs sm:text-sm font-bold text-center focus:outline-none focus:bg-slate-800 placeholder:text-slate-500 ${canEdit ? '' : 'cursor-default'}"
-                            >
-                            ${canEdit && sheet.headers.length > 1 ? `
-                                <button
-                                    type="button"
-                                    onclick="confirmDeleteSheetCol(${cIdx})"
-                                    title="Hapus kolom ini"
-                                    class="px-2 py-2 text-slate-500 hover:text-rose-400 transition-colors cursor-pointer shrink-0"
-                                >
-                                    <i class="fa-solid fa-xmark text-xs"></i>
-                                </button>
-                            ` : ''}
-                        </div>
-                    </th>
-                `;
-            });
-            headerHtml += canEdit
-                ? '<th class="w-11 border border-slate-700 bg-slate-900 text-center text-[10px] font-bold text-slate-500 px-1">Hapus</th></tr>'
-                : '</tr>';
-            thead.innerHTML = headerHtml;
-
-            // Render Baris Data
-            let bodyHtml = '';
-            let visibleCount = 0;
-
-            sheet.rows.forEach((row, rIdx) => {
-                const rowMatchesSearch = !q || row.some((cell) => String(cell ?? '').toLowerCase().includes(q));
-                if (!rowMatchesSearch) return;
-
-                visibleCount += 1;
-                bodyHtml += `<tr><td class="w-12 px-2 py-2 text-center text-xs font-bold text-slate-500 border border-slate-200 bg-slate-100 sticky left-0 z-10">${rIdx + 1}</td>`;
-
-                sheet.headers.forEach((_, cIdx) => {
-                    const cellVal = String(row[cIdx] ?? '');
-                    const isCellMatch = Boolean(q) && cellVal.toLowerCase().includes(q);
-                    const cellBg = isCellMatch ? 'bg-yellow-100' : 'bg-white';
-
-                    bodyHtml += `
-                        <td class="border border-slate-200 p-0 ${cellBg}">
-                            <input
-                                type="text"
-                                data-row="${rIdx}"
-                                data-col="${cIdx}"
-                                value="${escapeHtml(cellVal)}"
-                                ${canEdit ? '' : 'readonly'}
-                                oninput="handleCellInput(${rIdx}, ${cIdx}, this.value)"
-                                onkeydown="handleCellKeydown(event, ${rIdx}, ${cIdx})"
-                                class="w-full px-3 py-2.5 text-sm ${isCellMatch ? 'font-bold text-slate-900 bg-yellow-100' : 'font-medium text-slate-800 bg-transparent'} focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500 focus:bg-blue-50/40 ${canEdit ? '' : 'cursor-default'}"
-                            >
-                        </td>
-                    `;
-                });
-
-                if (canEdit) {
-                    bodyHtml += `
-                        <td class="border border-slate-200 bg-slate-50 text-center p-0 w-11">
-                            ${sheet.rows.length > 1 ? `
-                                <button
-                                    type="button"
-                                    onclick="confirmDeleteSheetRow(${rIdx})"
-                                    title="Hapus baris ${rIdx + 1}"
-                                    class="w-full h-10 text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                                >
-                                    <i class="fa-solid fa-trash-can text-xs"></i>
-                                </button>
-                            ` : '<span class="text-slate-300 text-xs">-</span>'}
-                        </td>
-                    `;
-                }
-
-                bodyHtml += '</tr>';
-            });
-
-            tbody.innerHTML = bodyHtml;
-
-            if (q) {
-                searchInfo.classList.remove('hidden');
-                searchInfo.textContent = `Menampilkan ${visibleCount} dari ${sheet.rows.length} baris yang cocok dengan "${searchQuery.trim()}".`;
-            } else {
-                searchInfo.classList.add('hidden');
-            }
-
-            if (visibleCount === 0) {
-                emptySearch.classList.remove('hidden');
-            } else {
-                emptySearch.classList.add('hidden');
-            }
-        }
-
-        function markCategoryDirty(catId) {
-            if (!catId) return;
-            dirtyCategories[catId] = true;
-            scheduleLocalSheetBackup();
-            updateHeaderActionButton();
-            updateSheetSaveStatusBadge(catId);
-        }
-
-        function handleHeaderInput(colIdx, value) {
-            if (!isAdminMode() || !activeCategoryId) return;
-            const sheet = ensureCategorySheet(activeCategoryId);
-            sheet.headers[colIdx] = String(value ?? '');
-            markCategoryDirty(activeCategoryId);
-        }
-
-        function handleCellInput(rowIdx, colIdx, value) {
-            if (!isAdminMode() || !activeCategoryId) return;
-            const sheet = ensureCategorySheet(activeCategoryId);
-            if (!sheet.rows[rowIdx]) return;
-            sheet.rows[rowIdx][colIdx] = String(value ?? '');
-            markCategoryDirty(activeCategoryId);
-        }
-
-        function focusVisibleCell(targetRow, targetCol) {
-            const selector = `#sheetTbody input[data-row="${targetRow}"][data-col="${targetCol}"]`;
-            const target = document.querySelector(selector);
-            if (target) {
-                target.focus();
-                return true;
-            }
-            return false;
-        }
-
-        function handleCellKeydown(e, rowIdx, colIdx) {
-            const sheet = ensureCategorySheet(activeCategoryId);
-            const totalCols = sheet.headers.length;
-            const currentTr = e.target.closest('tr');
-            const input = e.target;
-
-            if (e.key === 'ArrowDown' || e.key === 'Enter') {
-                e.preventDefault();
-                const nextTr = currentTr?.nextElementSibling;
-                if (nextTr) {
-                    const nextInput = nextTr.querySelector(`input[data-col="${colIdx}"]`);
-                    if (nextInput) nextInput.focus();
-                } else if (e.key === 'Enter' && isAdminMode() && !searchQuery.trim()) {
-                    addSheetRow();
-                    focusVisibleCell(sheet.rows.length - 1, colIdx);
-                }
-            } else if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                const prevTr = currentTr?.previousElementSibling;
-                if (prevTr) {
-                    const prevInput = prevTr.querySelector(`input[data-col="${colIdx}"]`);
-                    if (prevInput) prevInput.focus();
-                }
-            } else if (e.key === 'ArrowRight') {
-                const atEnd = input.readOnly || input.selectionStart === input.value.length;
-                if (atEnd && colIdx < totalCols - 1) {
-                    e.preventDefault();
-                    focusVisibleCell(rowIdx, colIdx + 1);
-                }
-            } else if (e.key === 'ArrowLeft') {
-                const atStart = input.readOnly || input.selectionStart === 0;
-                if (atStart && colIdx > 0) {
-                    e.preventDefault();
-                    focusVisibleCell(rowIdx, colIdx - 1);
-                }
-            }
-        }
-
-        function addSheetRow() {
-            if (!isAdminMode() || !activeCategoryId) return;
-            const sheet = ensureCategorySheet(activeCategoryId);
-            sheet.rows.push(new Array(sheet.headers.length).fill(''));
-            markCategoryDirty(activeCategoryId);
-            renderSheetTable();
-        }
-
-        function addSheetCol() {
-            if (!isAdminMode() || !activeCategoryId) return;
-            const sheet = ensureCategorySheet(activeCategoryId);
-            const nextLabel = getColumnLetter(sheet.headers.length);
-            sheet.headers.push(nextLabel);
-            sheet.rows.forEach((row) => row.push(''));
-            markCategoryDirty(activeCategoryId);
-            renderSheetTable();
-        }
-
-        function confirmDeleteSheetRow(rowIdx) {
-            if (!isAdminMode() || !activeCategoryId) return;
-            const sheet = ensureCategorySheet(activeCategoryId);
-            if (sheet.rows.length <= 1) {
-                showToast('Minimal harus tersisa 1 baris di tabel.', true);
-                return;
-            }
-            openDeleteModal(
-                `Hapus Baris #${rowIdx + 1}?`,
-                'Seluruh isi pada baris ini akan dihapus. Jangan lupa klik Simpan setelahnya.',
-                { type: 'row', rowIdx }
-            );
-        }
-
-        function confirmDeleteSheetCol(colIdx) {
-            if (!isAdminMode() || !activeCategoryId) return;
-            const sheet = ensureCategorySheet(activeCategoryId);
-            if (sheet.headers.length <= 1) {
-                showToast('Minimal harus tersisa 1 kolom di tabel.', true);
-                return;
-            }
-            const colLabel = sheet.headers[colIdx] || getColumnLetter(colIdx);
-            openDeleteModal(
-                `Hapus Kolom "${colLabel}"?`,
-                'Seluruh isi di kolom ini akan dihapus. Jangan lupa klik Simpan setelahnya.',
-                { type: 'col', colIdx }
-            );
-        }
-
-        // ============================================================
-        // MODAL TAMBAH / EDIT / HAPUS KATEGORI
-        // ============================================================
-        function renderColorPicker() {
-            const container = document.getElementById('colorPicker');
-            container.innerHTML = COLOR_PRESETS.map((c) => {
-                const isSelected = c.id === selectedColor;
-                return `
-                    <button
-                        type="button"
-                        title="${c.label}"
-                        data-color="${c.id}"
-                        class="w-9 h-9 rounded-full ${c.bg} transition-all cursor-pointer ${isSelected ? 'ring-4 ring-offset-2 ' + c.ring + ' scale-110' : 'opacity-80 hover:opacity-100'}"
-                    >
-                        ${isSelected ? '<i class="fa-solid fa-check text-white text-xs"></i>' : ''}
-                    </button>
-                `;
-            }).join('');
-
-            container.querySelectorAll('button').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    selectedColor = btn.dataset.color;
-                    renderColorPicker();
-                });
-            });
-        }
-
-        function renderIconPicker() {
-            const container = document.getElementById('iconPicker');
-            container.innerHTML = ICON_PRESETS.map((ic) => {
-                const isSelected = ic.id === selectedIcon;
-                return `
-                    <button
-                        type="button"
-                        data-icon="${ic.id}"
-                        class="flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${isSelected ? 'bg-blue-50 border-blue-500 text-blue-700 ring-2 ring-blue-200' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'}"
-                    >
-                        <i class="fa-solid ${ic.id} text-base"></i>
-                        <span class="truncate max-w-full">${ic.label}</span>
-                    </button>
-                `;
-            }).join('');
-
-            container.querySelectorAll('button').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    selectedIcon = btn.dataset.icon;
-                    renderIconPicker();
-                });
-            });
-        }
-
-        function openCategoryModal() {
-            if (!isAdminMode()) return;
-            document.getElementById('editCategoryId').value = '';
-            document.getElementById('categoryModalTitle').textContent = 'Tambah Kategori';
-            document.getElementById('saveCategoryBtn').textContent = 'Simpan Kategori';
-            document.getElementById('categoryNameInput').value = '';
-            selectedColor = 'blue';
-            selectedIcon = 'fa-box-open';
-            renderColorPicker();
-            renderIconPicker();
-
-            const modal = document.getElementById('categoryModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            setTimeout(() => document.getElementById('categoryNameInput').focus(), 50);
-        }
-
-        function openEditCategoryModal(catId = activeCategoryId) {
-            if (!isAdminMode() || !catId) return;
-            const cat = categories.find((c) => c.id === catId);
-            if (!cat) return;
-
-            document.getElementById('editCategoryId').value = cat.id;
-            document.getElementById('categoryModalTitle').textContent = 'Edit Kategori';
-            document.getElementById('saveCategoryBtn').textContent = 'Simpan Perubahan';
-            document.getElementById('categoryNameInput').value = cat.name;
-            selectedColor = cat.color || 'blue';
-            selectedIcon = cat.icon || 'fa-box-open';
-            renderColorPicker();
-            renderIconPicker();
-
-            const modal = document.getElementById('categoryModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            setTimeout(() => document.getElementById('categoryNameInput').focus(), 50);
-        }
-
-        function closeCategoryModal() {
-            const modal = document.getElementById('categoryModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        async function handleCategoryFormSubmit(e) {
-            e.preventDefault();
-            if (!isAdminMode()) return;
-
-            const editId = document.getElementById('editCategoryId').value;
-            const name = document.getElementById('categoryNameInput').value.trim();
-            if (!name) return;
-
-            if (editId) {
-                const idx = categories.findIndex((c) => c.id === editId);
-                if (idx !== -1) {
-                    categories[idx] = {
-                        ...categories[idx],
-                        name,
-                        color: selectedColor,
-                        icon: selectedIcon
-                    };
-                }
-                closeCategoryModal();
-                await persistCategoriesToCloud();
-
-                if (activeCategoryId === editId) {
-                    const preset = getColorPreset(selectedColor);
-                    const headerIcon = document.getElementById('headerIcon');
-                    headerIcon.className = `${preset.bg} text-white p-2.5 rounded-xl shadow-sm shrink-0 flex items-center justify-center w-10 h-10`;
-                    headerIcon.innerHTML = `<i class="fa-solid ${escapeHtml(selectedIcon)} text-lg"></i>`;
-                    document.getElementById('headerTitle').textContent = name;
-                    document.getElementById('searchLabel').textContent = `Cari di Tabel ${name}`;
-                } else {
-                    renderHomeView();
-                }
-                showToast(`Kategori diperbarui menjadi "${name}".`);
-            } else {
-                const newId = `cat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-                categories.push({
-                    id: newId,
-                    name,
-                    color: selectedColor,
-                    icon: selectedIcon
-                });
-                sheets[newId] = createEmptySheet();
-                saveLocalSheets();
-                closeCategoryModal();
-
-                await persistCategoriesToCloud();
-                renderHomeView();
-                showToast(`Kategori "${name}" berhasil ditambahkan!`);
-            }
-        }
-
-        function confirmDeleteCategory(catId) {
-            if (!isAdminMode()) return;
-            const cat = categories.find((c) => c.id === catId);
-            if (!cat) return;
-
-            openDeleteModal(
-                `Hapus Kategori "${cat.name}"?`,
-                'Seluruh isi tabel pada kategori ini akan ikut terhapus permanen.',
-                { type: 'category', catId }
-            );
-        }
-
-        // ============================================================
-        // MODAL KONFIRMASI HAPUS UMUM
-        // ============================================================
-        function openDeleteModal(title, desc, actionObj) {
-            pendingDeleteAction = actionObj;
-            document.getElementById('deleteModalTitle').textContent = title;
-            document.getElementById('deleteModalDesc').textContent = desc;
-            const modal = document.getElementById('deleteModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeDeleteModal() {
-            pendingDeleteAction = null;
-            const modal = document.getElementById('deleteModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        async function handleConfirmDelete() {
-            if (!pendingDeleteAction || !isAdminMode()) {
-                closeDeleteModal();
-                return;
-            }
-
-            const action = pendingDeleteAction;
-            closeDeleteModal();
-
-            if (action.type === 'category') {
-                const cat = categories.find((c) => c.id === action.catId);
-                categories = categories.filter((c) => c.id !== action.catId);
-                delete sheets[action.catId];
-                delete sheetMeta[action.catId];
-                delete dirtyCategories[action.catId];
-                saveLocalSheets();
-                saveLocalMeta();
-                await persistCategoriesToCloud();
-
-                if (db && authInstance?.currentUser) {
-                    try {
-                        await deleteDoc(doc(db, 'artifacts', activeAppId, 'public', 'data', 'category_sheets', action.catId));
-                    } catch (err) {
-                        console.warn('Gagal menghapus dokumen sheet dari cloud:', err);
-                    }
-                }
-
-                renderHomeView();
-                showToast(`Kategori "${cat?.name || ''}" telah dihapus.`);
-            } else if (action.type === 'row' && activeCategoryId) {
-                const sheet = ensureCategorySheet(activeCategoryId);
-                if (sheet.rows.length > 1) {
-                    sheet.rows.splice(action.rowIdx, 1);
-                    markCategoryDirty(activeCategoryId);
-                    renderSheetTable();
-                    showToast('Baris dihapus. Klik Simpan untuk memperbarui cloud.');
-                }
-            } else if (action.type === 'col' && activeCategoryId) {
-                const sheet = ensureCategorySheet(activeCategoryId);
-                if (sheet.headers.length > 1) {
-                    sheet.headers.splice(action.colIdx, 1);
-                    sheet.rows.forEach((row) => row.splice(action.colIdx, 1));
-                    markCategoryDirty(activeCategoryId);
-                    renderSheetTable();
-                    showToast('Kolom dihapus. Klik Simpan untuk memperbarui cloud.');
-                }
-            }
-        }
-
-        // ============================================================
-        // MODAL KELOLA AKUN FIREBASE (Khusus Admin)
-        // ============================================================
-        function openUsersModal() {
-            if (!isAdminMode() || !currentUser || currentUser.isAnonymous) return;
-            const modal = document.getElementById('usersModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            renderUsersList();
-        }
-
-        function closeUsersModal() {
-            const modal = document.getElementById('usersModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function renderUsersList() {
-            const container = document.getElementById('usersListContainer');
-            if (!container) return;
-
+// ... existing code ...
             if (!cloudReady || !db) {
+                const codeHint = lastCloudError?.code ? ` (${escapeHtml(lastCloudError.code)})` : '';
                 container.innerHTML = `
-                    <div class="rounded-xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-800 text-center">
-                        Firebase Firestore belum terhubung. Daftar akun hanya tersedia saat online.
+                    <div class="rounded-xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-800 text-center space-y-2">
+                        <p>Firebase Firestore belum terhubung${codeHint}. Daftar akun hanya tersedia saat online.</p>
+                        <button type="button" onclick="openCloudDiagModal()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer">
+                            Cek Penyebab &amp; Hubungkan Ulang
+                        </button>
                     </div>
                 `;
                 return;
             }
-
-            if (userProfiles.length === 0) {
-                container.innerHTML = `
-                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-6 text-xs text-slate-500 text-center">
-                        Belum ada akun tercatat di Firestore. Akun akan otomatis muncul saat login / mendaftar.
-                    </div>
-                `;
-                return;
-            }
-
-            container.innerHTML = userProfiles.map((u) => {
-                const isSelf = currentUser && u.uid === currentUser.uid;
-                const isTargetAdmin = u.role === 'admin';
-                const nextRole = isTargetAdmin ? 'pegawai' : 'admin';
-                const roleBadge = isTargetAdmin
-                    ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
-                    : 'bg-amber-100 text-amber-700 border-amber-200';
-                const lastLoginText = u.lastLoginAt ? `Login terakhir ${formatTimeHHMM(u.lastLoginAt)}` : '';
-
-                return `
-                    <div class="rounded-xl border border-slate-200 bg-white p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div class="min-w-0 space-y-1">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="text-sm font-bold text-slate-900 truncate">${escapeHtml(u.name)}</span>
-                                ${isSelf ? '<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-bold">Anda</span>' : ''}
-                                <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase ${roleBadge}">${escapeHtml(u.role)}</span>
-                            </div>
-                            <p class="text-xs text-slate-600 truncate">${escapeHtml(u.email || '-')}</p>
-                            <p class="text-[10px] text-slate-400 break-all">UID: ${escapeHtml(u.uid)}${lastLoginText ? ' &bull; ' + escapeHtml(lastLoginText) : ''}</p>
-                        </div>
-                        <div class="shrink-0">
-                            ${isSelf ? `
-                                <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-400 text-xs font-semibold">
-                                    <i class="fa-solid fa-lock text-[10px]"></i>
-                                    Akun aktif
-                                </span>
-                            ` : `
-                                <button
-                                    type="button"
-                                    data-uid="${escapeHtml(u.uid)}"
-                                    data-next-role="${nextRole}"
-                                    onclick="toggleUserRole(this.dataset.uid, this.dataset.nextRole)"
-                                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${isTargetAdmin ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'}"
-                                >
-                                    ${isTargetAdmin ? 'Jadikan Pegawai' : 'Jadikan Admin'}
-                                </button>
-                            `}
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        async function toggleUserRole(targetUid, nextRole) {
-            if (!isAdminMode() || !db || !authInstance?.currentUser) return;
-            if (!targetUid || (nextRole !== 'admin' && nextRole !== 'pegawai')) return;
-            if (currentUser && targetUid === currentUser.uid) {
-                showToast('Tidak bisa menurunkan akses akun yang sedang aktif.', true);
-                return;
-            }
-
-            try {
-                const targetRef = doc(db, 'artifacts', activeAppId, 'public', 'data', 'users', targetUid);
-                await setDoc(targetRef, { role: nextRole, updatedAt: Date.now() }, { merge: true });
-                showToast(`Role akun diubah menjadi ${nextRole === 'admin' ? 'Admin' : 'Pegawai'}.`);
-            } catch (err) {
-                console.warn('Gagal mengubah role akun di Firestore:', err);
-                showToast('Gagal mengubah role akun. Periksa koneksi / izin Firestore.', true);
-            }
-        }
-
-        // ============================================================
-        // EVENT LISTENER & EKSPOR FUNGSI KE GLOBAL WINDOW
-        // ============================================================
-        document.getElementById('authForm').addEventListener('submit', handleAuthFormSubmit);
-        document.getElementById('categoryForm').addEventListener('submit', handleCategoryFormSubmit);
-        document.getElementById('confirmDeleteBtn').addEventListener('click', handleConfirmDelete);
-
+// ... existing code ...
         // Tutup modal saat klik area backdrop di luar kotak modal
         [
             { id: 'categoryModal', close: closeCategoryModal },
             { id: 'deleteModal', close: closeDeleteModal },
             { id: 'logoutModal', close: closeLogoutModal },
-            { id: 'usersModal', close: closeUsersModal }
+            { id: 'usersModal', close: closeUsersModal },
+            { id: 'cloudDiagModal', close: closeCloudDiagModal }
         ].forEach(({ id, close }) => {
             const modalEl = document.getElementById(id);
             if (!modalEl) return;
@@ -2799,6 +664,7 @@
                 closeDeleteModal();
                 closeLogoutModal();
                 closeUsersModal();
+                closeCloudDiagModal();
             }
         });
 
@@ -2813,29 +679,9 @@
         window.openUsersModal = openUsersModal;
         window.closeUsersModal = closeUsersModal;
         window.toggleUserRole = toggleUserRole;
+        window.openCloudDiagModal = openCloudDiagModal;
+        window.closeCloudDiagModal = closeCloudDiagModal;
+        window.copyFirestoreRules = copyFirestoreRules;
+        window.retryCloudConnection = retryCloudConnection;
         window.handleHeaderAction = handleHeaderAction;
-        window.goHome = goHome;
-        window.openCategory = openCategory;
-        window.handleHomeSearch = handleHomeSearch;
-        window.clearHomeSearch = clearHomeSearch;
-        window.handleSearch = handleSearch;
-        window.clearSearch = clearSearch;
-        window.handleHeaderInput = handleHeaderInput;
-        window.handleCellInput = handleCellInput;
-        window.handleCellKeydown = handleCellKeydown;
-        window.addSheetRow = addSheetRow;
-        window.addSheetCol = addSheetCol;
-        window.confirmDeleteSheetRow = confirmDeleteSheetRow;
-        window.confirmDeleteSheetCol = confirmDeleteSheetCol;
-        window.openCategoryModal = openCategoryModal;
-        window.openEditCategoryModal = openEditCategoryModal;
-        window.closeCategoryModal = closeCategoryModal;
-        window.confirmDeleteCategory = confirmDeleteCategory;
-        window.closeDeleteModal = closeDeleteModal;
-
-        // Inisialisasi aplikasi saat halaman dimuat
-        loadLocalData();
-        initFirebase();
-    </script>
-</body>
-</html>
+// ... existing code ...
