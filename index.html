@@ -81,6 +81,12 @@
                         <span>Akun terhubung ke Firebase Auth (<strong id="firebaseProjectIdText">stok2mjd</strong>)</span>
                     </div>
 
+                    <!-- Peringatan saat berjalan di Preview sandbox (bukan Vercel / stok2mjd) -->
+                    <div id="previewModeNotice" class="hidden rounded-xl bg-amber-50 border border-amber-200 text-amber-800 px-3.5 py-2.5 text-[11px] sm:text-xs font-medium flex items-start gap-2">
+                        <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0 text-amber-600"></i>
+                        <span>Kamu sedang membuka di <strong>Preview sandbox</strong>, bukan project <strong>stok2mjd</strong>. Untuk login dengan akun Email/Password milikmu, jalankan lewat <strong>Vercel</strong> atau server lokal (<code>http://localhost</code>).</span>
+                    </div>
+
                     <!-- Kotak Pesan Error / Info -->
                     <div id="loginErrorBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 text-xs sm:text-sm font-medium flex items-start gap-2">
                         <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
@@ -1125,62 +1131,79 @@
             if (tabs && !ALLOW_REGISTER) {
                 tabs.classList.add('hidden');
             }
+            if (window.location.protocol === 'file:') {
+                showLoginError('Aplikasi dibuka langsung lewat file://. Firebase Auth tidak mendukung mode ini—silakan buka lewat Vercel atau server lokal (http://localhost).');
+            }
         }
 
+        // Bersihkan kotak pesan error dan info pada halaman login
         function clearLoginMessages() {
-            document.getElementById('loginErrorBox').classList.add('hidden');
-            document.getElementById('loginInfoBox').classList.add('hidden');
+            const errBox = document.getElementById('loginErrorBox');
+            const errText = document.getElementById('loginErrorText');
+            const infoBox = document.getElementById('loginInfoBox');
+            const infoText = document.getElementById('loginInfoText');
+            if (errBox) errBox.classList.add('hidden');
+            if (errText) errText.textContent = '';
+            if (infoBox) infoBox.classList.add('hidden');
+            if (infoText) infoText.textContent = '';
         }
 
         function showLoginError(message) {
-            clearLoginMessages();
-            document.getElementById('loginErrorText').textContent = message;
-            document.getElementById('loginErrorBox').classList.remove('hidden');
+            const errBox = document.getElementById('loginErrorBox');
+            const errText = document.getElementById('loginErrorText');
+            const infoBox = document.getElementById('loginInfoBox');
+            if (infoBox) infoBox.classList.add('hidden');
+            if (errText) errText.textContent = String(message || 'Terjadi kesalahan.');
+            if (errBox) errBox.classList.remove('hidden');
         }
 
         function showLoginInfo(message) {
-            clearLoginMessages();
-            document.getElementById('loginInfoText').textContent = message;
-            document.getElementById('loginInfoBox').classList.remove('hidden');
+            const errBox = document.getElementById('loginErrorBox');
+            const infoBox = document.getElementById('loginInfoBox');
+            const infoText = document.getElementById('loginInfoText');
+            if (errBox) errBox.classList.add('hidden');
+            if (infoText) infoText.textContent = String(message || '');
+            if (infoBox) infoBox.classList.remove('hidden');
         }
 
+        // Ubah tampilan form antara tab Masuk Admin dan Daftar Akun
         function setLoginMode(mode) {
-            if (mode === 'register' && !ALLOW_REGISTER) mode = 'login';
-            authMode = mode;
+            authMode = (mode === 'register' && ALLOW_REGISTER) ? 'register' : 'login';
             clearLoginMessages();
 
-            const tabLogin = document.getElementById('tabLoginBtn');
-            const tabRegister = document.getElementById('tabRegisterBtn');
-            const nameGroup = document.getElementById('registerNameGroup');
-            const nameInput = document.getElementById('registerName');
+            const tabLoginBtn = document.getElementById('tabLoginBtn');
+            const tabRegisterBtn = document.getElementById('tabRegisterBtn');
+            const registerNameGroup = document.getElementById('registerNameGroup');
+            const registerNameInput = document.getElementById('registerName');
             const confirmGroup = document.getElementById('confirmPasswordGroup');
             const confirmInput = document.getElementById('loginPasswordConfirm');
-            const forgotBtn = document.getElementById('forgotPasswordBtn');
             const passwordInput = document.getElementById('loginPassword');
+            const forgotBtn = document.getElementById('forgotPasswordBtn');
             const submitBtn = document.getElementById('authSubmitBtn');
 
-            if (mode === 'register') {
-                tabRegister.className = 'py-2 rounded-lg text-sm font-bold bg-white text-slate-900 shadow-sm transition-all cursor-pointer';
-                tabLogin.className = 'py-2 rounded-lg text-sm font-semibold text-slate-500 hover:text-slate-700 transition-all cursor-pointer';
-                nameGroup.classList.remove('hidden');
-                nameInput.required = true;
-                confirmGroup.classList.remove('hidden');
-                confirmInput.required = true;
-                forgotBtn.classList.add('hidden');
-                passwordInput.setAttribute('autocomplete', 'new-password');
-                submitBtn.innerHTML = '<i class="fa-solid fa-user-plus"></i><span>Daftar &amp; Masuk</span>';
-            } else {
-                tabLogin.className = 'py-2 rounded-lg text-sm font-bold bg-white text-slate-900 shadow-sm transition-all cursor-pointer';
-                tabRegister.className = 'py-2 rounded-lg text-sm font-semibold text-slate-500 hover:text-slate-700 transition-all cursor-pointer';
-                nameGroup.classList.add('hidden');
-                nameInput.required = false;
-                nameInput.value = '';
-                confirmGroup.classList.add('hidden');
-                confirmInput.required = false;
-                confirmInput.value = '';
-                forgotBtn.classList.remove('hidden');
-                passwordInput.setAttribute('autocomplete', 'current-password');
-                submitBtn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i><span>Masuk sebagai Admin</span>';
+            const isRegister = authMode === 'register';
+
+            if (tabLoginBtn && tabRegisterBtn) {
+                tabLoginBtn.className = isRegister
+                    ? 'py-2 rounded-lg text-sm font-semibold text-slate-500 hover:text-slate-700 transition-all cursor-pointer'
+                    : 'py-2 rounded-lg text-sm font-bold bg-white text-slate-900 shadow-sm transition-all cursor-pointer';
+                tabRegisterBtn.className = isRegister
+                    ? 'py-2 rounded-lg text-sm font-bold bg-white text-slate-900 shadow-sm transition-all cursor-pointer'
+                    : 'py-2 rounded-lg text-sm font-semibold text-slate-500 hover:text-slate-700 transition-all cursor-pointer';
+            }
+
+            if (registerNameGroup) registerNameGroup.classList.toggle('hidden', !isRegister);
+            if (registerNameInput) registerNameInput.required = isRegister;
+            if (confirmGroup) confirmGroup.classList.toggle('hidden', !isRegister);
+            if (confirmInput) confirmInput.required = isRegister;
+            if (forgotBtn) forgotBtn.classList.toggle('hidden', isRegister);
+            if (passwordInput) {
+                passwordInput.setAttribute('autocomplete', isRegister ? 'new-password' : 'current-password');
+            }
+            if (submitBtn && !isAuthBusy) {
+                submitBtn.innerHTML = isRegister
+                    ? '<i class="fa-solid fa-user-plus"></i><span>Daftar &amp; Masuk</span>'
+                    : '<i class="fa-solid fa-right-to-bracket"></i><span>Masuk sebagai Admin</span>';
             }
         }
 
@@ -1196,8 +1219,10 @@
 
             if (busy && activeTarget === 'admin') {
                 submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Memproses...</span>';
+            } else if (authMode === 'register') {
+                submitBtn.innerHTML = '<i class="fa-solid fa-user-plus"></i><span>Daftar &amp; Masuk</span>';
             } else {
-                setLoginMode(authMode);
+                submitBtn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i><span>Masuk sebagai Admin</span>';
             }
 
             if (busy && activeTarget === 'guest') {
@@ -1207,6 +1232,7 @@
             }
         }
 
+        // Tampilkan atau sembunyikan isi kolom password
         function togglePasswordVisibility(inputId, iconId) {
             const input = document.getElementById(inputId);
             const icon = document.getElementById(iconId);
@@ -1223,32 +1249,40 @@
 
         function mapFirebaseAuthError(err) {
             const code = err?.code || '';
+            const suffix = code ? ` (Kode: ${code})` : '';
             switch (code) {
                 case 'auth/invalid-credential':
                 case 'auth/wrong-password':
                 case 'auth/user-not-found':
-                    return 'Email atau password salah. Pastikan akun sudah terdaftar.';
+                    return `Email atau password salah. Pastikan akun sudah dibuat lewat tab Daftar Akun atau Firebase Console.${suffix}`;
                 case 'auth/invalid-email':
-                    return 'Format email tidak valid.';
+                    return `Format email tidak valid.${suffix}`;
                 case 'auth/email-already-in-use':
-                    return 'Email ini sudah terdaftar. Silakan gunakan tab Masuk Admin.';
+                    return `Email ini sudah terdaftar. Silakan gunakan tab Masuk Admin.${suffix}`;
                 case 'auth/weak-password':
-                    return 'Password terlalu lemah. Gunakan minimal 6 karakter.';
+                    return `Password terlalu lemah. Gunakan minimal 6 karakter.${suffix}`;
+                case 'auth/user-disabled':
+                    return `Akun ini sedang dinonaktifkan di Firebase Console.${suffix}`;
                 case 'auth/too-many-requests':
-                    return 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.';
+                    return `Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.${suffix}`;
                 case 'auth/network-request-failed':
-                    return 'Koneksi internet bermasalah. Periksa jaringan Anda.';
+                    return `Koneksi internet bermasalah. Periksa jaringan Anda.${suffix}`;
+                case 'auth/unauthorized-domain':
+                    return `Domain website ini belum diizinkan. Tambahkan domain Vercel kamu di Firebase Console → Authentication → Settings → Authorized domains.${suffix}`;
+                case 'auth/invalid-api-key':
+                    return `Konfigurasi apiKey Firebase tidak valid.${suffix}`;
+                case 'auth/operation-not-supported-in-this-environment':
+                    return `Lingkungan browser ini tidak mendukung login Firebase (jangan buka langsung via file://).${suffix}`;
                 case 'auth/operation-not-allowed':
                 case 'auth/configuration-not-found':
-                    return 'Login Email/Password belum diaktifkan di Firebase Console (Authentication → Sign-in method).';
+                case 'auth/admin-restricted-operation':
+                    return `Login Email/Password belum diaktifkan di Firebase Console (Build → Authentication → Sign-in method → Email/Password → Enable).${suffix}`;
                 default:
-                    return err?.message || 'Gagal masuk. Silakan coba lagi.';
+                    return `${err?.message || 'Gagal masuk. Silakan coba lagi.'}${suffix}`;
             }
         }
 
-        // ============================================================
-        // FIREBASE AUTH & FIRESTORE REAL-TIME SYNC
-        // ============================================================
+        // Lepas seluruh listener Firestore saat logout atau terjadi error
         function detachFirestoreListeners() {
             if (typeof unsubMainDoc === 'function') {
                 unsubMainDoc();
@@ -1265,6 +1299,18 @@
             firebaseListenersAttached = false;
         }
 
+        // Pembatas waktu agar proses login tidak macet jika Firestore lambat / belum siap
+        function withTimeout(promise, ms, fallbackValue = null) {
+            let timerId;
+            const timeoutPromise = new Promise((resolve) => {
+                timerId = setTimeout(() => resolve(fallbackValue), ms);
+            });
+            return Promise.race([
+                Promise.resolve(promise).finally(() => clearTimeout(timerId)),
+                timeoutPromise
+            ]);
+        }
+
         // Ambil role akun dari Firestore (/artifacts/{appId}/public/data/users/{uid})
         async function resolveUserRole(user) {
             if (!user || user.isAnonymous) return 'pegawai';
@@ -1273,8 +1319,15 @@
 
             try {
                 const userDocRef = doc(db, 'artifacts', activeAppId, 'public', 'data', 'users', user.uid);
-                const snap = await getDoc(userDocRef);
-                if (snap.exists()) {
+                const snap = await withTimeout(
+                    getDoc(userDocRef).catch((readErr) => {
+                        console.warn('Gagal membaca role dari Firestore, memakai aturan default:', readErr);
+                        return null;
+                    }),
+                    4000,
+                    null
+                );
+                if (snap && snap.exists()) {
                     const data = snap.data();
                     if (data.role === 'admin' || data.role === 'pegawai') {
                         return data.role;
@@ -1503,6 +1556,11 @@
                     projectIdEl.textContent = activeConfig.projectId;
                 }
 
+                const previewNotice = document.getElementById('previewModeNotice');
+                if (previewNotice) {
+                    previewNotice.classList.toggle('hidden', !usingSandboxConfig);
+                }
+
                 const app = initializeApp(activeConfig);
                 authInstance = getAuth(app);
                 db = getFirestore(app);
@@ -1517,7 +1575,7 @@
                         clearTimeout(fallbackTimer);
                         if (user && !user.isAnonymous && !usingSandboxConfig) {
                             const role = await resolveUserRole(user);
-                            await upsertUserProfileToCloud(user, role);
+                            upsertUserProfileToCloud(user, role);
                             enterAppWithRole(role, user);
                             return;
                         }
@@ -1687,18 +1745,20 @@
                         throw { code: 'auth/operation-not-allowed' };
                     }
                     cred = await createUserWithEmailAndPassword(authInstance, email, password);
-                    try {
-                        await updateProfile(cred.user, { displayName: fullName });
-                    } catch (profileErr) {
-                        console.warn('Gagal mengatur displayName Firebase Auth:', profileErr);
-                    }
+                    await withTimeout(
+                        updateProfile(cred.user, { displayName: fullName }).catch((profileErr) => {
+                            console.warn('Gagal mengatur displayName Firebase Auth:', profileErr);
+                        }),
+                        4000,
+                        null
+                    );
                     role = isEmailAllowedAsAdmin(cred.user.email) ? 'admin' : 'pegawai';
-                    await upsertUserProfileToCloud(cred.user, role, fullName, true);
+                    upsertUserProfileToCloud(cred.user, role, fullName, true);
                     showToast('Akun Firebase berhasil dibuat!');
                 } else {
                     cred = await signInWithEmailAndPassword(authInstance, email, password);
                     role = await resolveUserRole(cred.user);
-                    await upsertUserProfileToCloud(cred.user, role);
+                    upsertUserProfileToCloud(cred.user, role);
                 }
 
                 document.getElementById('registerName').value = '';
